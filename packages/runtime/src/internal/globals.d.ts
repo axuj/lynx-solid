@@ -27,6 +27,7 @@
 /// <reference path="./macros.d.ts" />
 
 import type { JsFnHandle } from './js-fn-handle'
+import type { LazyBundlePrepareResult } from './lazy-bundle-prepare'
 import type { SkeletonCreateFn } from './skeleton-types'
 
 /* eslint-disable vars-on-top -- ambient globalThis augmentation requires var */
@@ -65,6 +66,24 @@ declare global {
    * same pattern as `runOnBackground`.
    */
   var registerSkeleton: ((id: number, create: SkeletonCreateFn) => void) | undefined
+
+  /**
+   * `callLepusMethod` target the background calls after a FetchBundle lazy
+   * bundle has been evaluated there. Installed by `main-thread/lazy-bundle.ts`.
+   * The return value reaches the background's callback; see
+   * `LazyBundlePrepareResult`.
+   */
+  var rLynxPrepareLazyBundleMTS:
+    | ((payload: { url: string, host?: string }) => LazyBundlePrepareResult)
+    | undefined
+
+  /**
+   * Installs a lazy bundle's main-thread chunk (module factories) into the
+   * page's webpack runtime and executes its modules, so worklet/skeleton
+   * registrations run before ops referencing them arrive. Injected by
+   * `pluginSolidLynx`'s lazy-bundle runtime module.
+   */
+  var __lynxSolidInstallLazyChunk: ((chunk: unknown) => void) | undefined
 
   /**
    * Bare global called by extracted worklet bodies:

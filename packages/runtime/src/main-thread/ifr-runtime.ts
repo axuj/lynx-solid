@@ -27,6 +27,14 @@ import type { WorkletCtx } from '../background/attr-core'
 import { createComponent } from 'solid-js'
 
 import { registerBgFunction as registerBgFunctionImpl, transformToWorklet as transformToWorkletImpl } from '../background/bg-function-registry'
+// Side-effect: install `lynx.loadLazyBundle` on the MT too.
+//
+// It cannot do anything useful there — IFR refuses dynamic imports at build
+// time because the MT renders the first screen with solid-js's one-shot server
+// build (see `worklet-mt-loader`) — but leaving the hook installed means a
+// stray call lands on the MT arm (a promise that never settles) instead of
+// `lynx.loadLazyBundle is not a function`.
+import '../background/lazy-bundle'
 import { flushNow, setOpsExecutor } from '../background/flush'
 import { ref as refImpl } from '../background/lynx-template'
 import { MainThreadRef as MainThreadRefImpl, useMainThreadRef as useMainThreadRefImpl } from '../background/main-thread-ref'

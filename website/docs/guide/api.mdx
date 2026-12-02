@@ -101,12 +101,18 @@ export default defineConfig({
       // same semantics as vue-lynx's `includeWorkletPackages`:
       // https://github.com/Huxpro/vue-lynx).
       includeWorkletPackages: [],
+      // Minimum engine the bundle requires, written as-is into the template
+      // header as `targetSdkVersion`. Lazy bundles need 3.9+ for
+      // `lynx.fetchBundle`; declaring less still builds but warns that
+      // `import()` will fail on those devices. The pinned encoder caps this at
+      // 3.9 today — see Code Splitting for the upgrade path.
+      engineVersion: '3.9',
     }),
   ],
 })
 ```
 
-Lynx bundles must stay single-file — keep `performance.chunkSplit: 'all-in-one'` (the plugin warns on anything else), with `splitChunks: false` / `runtimeChunk: false`.
+The **main** bundle must stay single-file — keep `performance.chunkSplit: 'all-in-one'` (the plugin warns on anything else), with `splitChunks: false` / `runtimeChunk: false`. Lazy bundles are separate files by design and are not affected by that setting.
 
 ## JSX Intrinsics
 

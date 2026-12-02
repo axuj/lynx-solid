@@ -9,6 +9,8 @@
 // why this is the runtime's only global). Bootstrap entries install it even
 // earlier; this edge keeps direct entry consumers covered too.
 import './internal/queue-microtask-shim'
+// Side-effect: installs `lynx.loadLazyBundle` for direct entry consumers too.
+import './background/lazy-bundle'
 
 export { registerBgFunction, transformToWorklet } from './background/bg-function-registry'
 export { APPLY_OPS_METHOD, initBackground } from './background/entry'

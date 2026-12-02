@@ -1,0 +1,187 @@
+# Code Splitting
+
+Every `import()` with a literal specifier in a Lynx Solid app becomes its own `.lynx.bundle`. The page ships without the code behind it, and the bundle is fetched, parsed and executed when something actually asks for that module — a tap, a route, a condition that just became true.
+
+Solid 2 has no `Suspense`: a pending subtree renders a `<Loading fallback>` instead, and a failed one renders `<Errored fallback>`. That maps onto the lazy bundle's three states (fetching, ready, failed) without any extra wrapper.
+
+<Go example="code-splitting" defaultFile="src/index.tsx" />
+
+## Basic Usage
+
+```tsx
+import { lazy, Loading } from 'solid-js'
+
+const LazyCard = lazy(() => import('./lazy/LazyCard'))
+
+function App() {
+  return (
+    <Loading fallback={<text>loading…</text>}>
+      <LazyCard />
+    </Loading>
+  )
+}
+```
+
+Two things are required:
+
+- **A default export.** `lazy()` reads `module.default`. A module that only has named exports has to be remapped: `lazy(() => import('./Card').then(m => ({ default: m.Card })))`.
+- **A `Loading` boundary above it.** Without one, the first render of a lazy component has nothing to show while the bundle loads.
+
+The import specifier doubles as the bundle's identity. Using the same `lazy()` component twice — or two `lazy()` calls over the same specifier — fetches and evaluates the bundle once:
+
+```tsx
+// Both render the same module; the second one costs no extra request.
+<Loading fallback={<text>loading…</text>}>
+  <LazyCard />
+  <LazyCard title="second copy" />
+</Loading>
+```
+
+## Splitting at Routes
+
+Route boundaries are where splitting pays off most: the entry bundle keeps the shell and the first screen, and every later page is fetched when the user actually navigates to it. The demo is a small HackerNews client built on the public HackerWeb API — the feed ships in the entry bundle, while the thread and profile routes are separate bundles. Routes are files: `@tanstack/router-plugin` generates the route tree from `src/router/routes`, exactly like the HackerNews example, and `lazyRouteComponent` is a thin wrapper over the same Solid `lazy()`, so a dynamic import is all the build sees.
+
+<Go example="code-splitting" entry="src/router/index.tsx" defaultEntryName="router" defaultFile="src/router/routes/item.$id.tsx" />
+
+```tsx
+// src/router/routes/item.$id.tsx
+export const Route = createFileRoute('/item/$id')({
+  component: lazyRouteComponent(() => import('../../hn/pages/item-route')),
+  pendingComponent: () => <Spinner label="loading thread bundle…" />,
+})
+```
+
+Only the generator half of the router plugin is enabled; the CodeSplitter half rewrites route files into re-export shims.
+
+The second argument of `lazyRouteComponent` is the export name — omit it when the page has a default export. The router awaits the component's `preload()` before it renders the match, so a route component is only rendered once its bundle is ready and needs no `<Loading>` boundary; `pendingComponent` is the router's own slot for that wait.
+
+Below the router it is the same as any other `import()`: the page and everything only it imports — here the comment tree — become one `.lynx.bundle`, fetched on the first navigation and reused afterwards. CSS follows the module that imports it; this demo imports `hn.css` once at the entry, so its lazy bundles are JS only.
+
+Two things to keep in mind:
+
+- **The router itself ships in the entry bundle.** `@tanstack/solid-router` is not small; splitting pages saves the page code, not the router. The entry does not get smaller for free either: every new chunk boundary drops webpack's module concatenation (`optimization.concatenateModules`), and the entry pays that on the first screen. Measured on this demo, moving the item and user pages into chunks made the entry about 21 KB larger (9.4 KB gzipped), while the two chunks are only 12 KB (5.5 KB gzipped). Split when the page code you move out is comfortably larger than that overhead — a couple of small routes is a loss, not a win. That overhead is mostly paid once, at the first boundary: after that, each additional route adds about 0.5 KB to the entry (0.1 KB gzipped). Split-out page code is fetched when the page is entered; each chunk also carries its own manifest and shared modules, so visiting every page downloads more than an unsplit build.
+- **Do not split the route you land on.** On device every lazy bundle is one more fetch before that page can paint. Split the pages behind navigation, and keep the first screen (or the shell it renders into) in the entry bundle.
+
+The demo above also carries the Lynx-specific router setup: a memory history (Lynx has no History API), `isServer: false`, a search codec that does not build a `URLSearchParams`, and no-op `scrollTo` / `self` globals — the router calls the bare `scrollTo` after every navigation and tags itself through `self`, and Lynx defines neither.
+
+## What the Build Emits
+
+For `import('./lazy/LazyCard')` the Lynx build produces:
+
+```
+dist/lazy-bundle/src_lazy_LazyCard.tsx.<hash>.bundle
+```
+
+That one file is the whole chunk — the sections below live inside it, addressed by name (`background`, `main-thread`, `CSS`). Only the `.bundle` ships; the per-section intermediates are development artifacts and never part of the output: the dev server serves `background.js` and `main-thread.js` from `dist-dev/lazy-bundle/<name>/`, and a build keeps its scratch copy (plus `tasm.json`, the compiled template data) under `dist-dev/.rspeedy/lazy-bundle/<name>/`.
+
+The `.bundle` is the file the runtime fetches. It carries the same sections as the page bundle:
+
+- **background** — the Solid component, its signals and its event handlers.
+- **main-thread** — the compiled skeleton plus every `'main thread'` worklet in the module. The main-thread layer of the build mirrors the dynamic `import()` graph, so worklets inside a lazy component are registered when the bundle is prepared, exactly like worklets in the entry graph.
+- **CSS** — the styles imported by the module (and by anything it is the only importer of). Adopted when the bundle loads.
+
+The page bundle records each async chunk in `lynx_aci`, and `lynx.loadLazyBundle` — the hook the chunk-loading runtime calls to resolve an `import()` — is installed by `@lynx-solid/runtime`.
+
+## Engine Requirements
+
+Lazy bundles need **Lynx SDK 3.9 or newer**: `lynx.loadLazyBundle` is built on `lynx.fetchBundle`, which older engines do not have. There is no legacy fallback: a device below 3.9 fails the load with a clear error.
+
+```ts
+// rsbuild.config.ts
+pluginSolidLynx({ engineVersion: '3.9' })
+```
+
+`engineVersion` is the **minimum** engine the bundle requires, not the one you run: when set, it is written unchanged into the template header (`targetSdkVersion`) and the runtime banner (`lynx.targetSdkVersion`). Declaring a lower version still builds the rest of the app, but the build warns that `import()` will fail on those devices.
+
+The encoder this toolchain pins (`@lynx-js/tasm@0.0.49`, through `@lynx-js/template-webpack-plugin`) accepts at most `3.9`, so `'3.9'` is the value to write today. Declaring more fails the build with `current compiler only support lynx version [1.0, 3.9]`. Newer encoders already raise the ceiling (`0.0.51` supports `4.2`); once the template plugin adopts one, a higher `engineVersion` works with no change on this side.
+
+### Platform Notes
+
+- **Device**: FetchBundle is verified on LynxExplorer 4.2.0, under both PrimJS and V8. On V8, Explorer builds on SDK 4.0 abort in `LazyBundleLoader::InsertTemplateBundle` (`v8::HandleScope::CreateHandle`: "Cannot create a handle without a HandleScope") for *any* lazy bundle — ReactLynx's own published example crashes the same way. Use SDK 4.2 or newer when V8 is enabled.
+- **V8 is a DevTool switch, not a build option**: turn on "V8 Engine" in DevTool's switch page and restart the app. The bundle needs no V8-specific configuration.
+- **Lazy chunk URLs must be absolute on device**: the engine does not resolve a rooted path such as `/lazy-bundle/x.bundle`, so a relative publicPath leaves the `Loading` fallback spinning with no error. Keep the plugin's derived `dev.assetPrefix`; set `output.assetPrefix` for a static deployment.
+- **Docs build**: `prepare-examples` bakes this site's absolute origin into the native arm (`DOCS_ORIGIN` in CI, `LYNX_DEV_HOST` locally), so the bundle behind the QR code can fetch its chunks. With no origin it warns and leaves the default `/`, which only works for a bundle served from the device's own root.
+- **Web preview**: web-core resolves lazy chunks against the bundle's publicPath, so the bundle has to be served from wherever that publicPath points. The dev server handles this; a docs/static deployment under `/examples/<name>/dist/` builds the web arm with that prefix (`LYNX_WEB_ASSET_PREFIX`, which this site's `prepare-examples` sets). If you host the web bundle yourself, set `environments.web.output.assetPrefix` to its directory.
+
+## Loading on Demand
+
+A lazy component does not have to be on the first screen. Nest it under whatever condition should trigger the download:
+
+```tsx
+const [open, setOpen] = createSignal(false)
+
+<view bindtap={() => setOpen(true)}>
+  <text>show panel</text>
+</view>
+
+<Show when={open()}>
+  <Loading fallback={<text>loading panel…</text>}>
+    <LazyPanel />
+  </Loading>
+</Show>
+```
+
+The `import()` starts when the `Show` first renders its children — not when the module was declared. Declaring a `lazy()` at module scope costs nothing.
+
+## Error Handling
+
+A failed fetch, a parse error or a module that throws during evaluation all reject the `lazy()` promise. So does a main-thread half that never installs: its `main-thread` section throws, hands back something other than a chunk, or a module factory throws during install. The background resolves only in the `callLepusMethod` callback, after reading the status the main thread returned, so this rejects instead of rendering a component whose templates were never registered — which would surface much later as `INSTANTIATE: unknown template`. The web host is the exception: its `fetchBundle` is an async RPC, so the main thread has not finished when the callback returns and a failure there is still only a `console.error`.
+
+`<Errored>` renders a fallback and hands you a `reset` callback that re-renders the boundary:
+
+```tsx
+<Errored
+  fallback={(err, reset) => (
+    <view>
+      <text>Could not load the card: {String(err())}</text>
+      <view bindtap={reset}>
+        <text>retry</text>
+      </view>
+    </view>
+  )}
+>
+  <Loading fallback={<text>loading…</text>}>
+    <LazyCard />
+  </Loading>
+</Errored>
+```
+
+`Errored` catches errors thrown while rendering its children, so it also covers a component that fails after the bundle loaded. `ErrorBoundary`, which takes a single `fallback` and no reset, works too — `Errored` is the Solid 2 recommendation whenever a retry makes sense.
+
+`reset` re-renders the boundary, but it does **not** re-fetch a bundle that failed to load. The chunk-loading runtime keeps the load promise per chunk id and never clears it on rejection, so the second attempt awaits the same rejection. Recovering from a failed bundle needs a page reload. `reset` is the right tool for a component that throws *after* its bundle resolved.
+
+## CSS
+
+Each lazy bundle owns a CSS section containing the styles its modules import. They are adopted when the bundle loads, which has two consequences:
+
+- Class names in a lazy component should be as specific as those in the entry bundle. Once adopted, its selectors are global like any other stylesheet — a `.card` in a lazy module and a `.card` in the page still collide.
+- Do not rely on a lazy component's styles before it loads. Anything that has to look right on the first frame (a fallback, a placeholder) belongs in the page's own CSS.
+
+## Synchronous Mode
+
+`import()` accepts a `mode` attribute that the build records in `lynx_acm`:
+
+```tsx
+const Critical = lazy(() => import('./Critical', { with: { mode: 'sync' } }))
+```
+
+`mode: 'sync'` tells the runtime to block the first screen until the bundle is available, which is what makes a lazily split component usable above the fold. It needs `lynx.fetchBundle`, so the same SDK 3.9+ requirement applies. Every `import()` of the same specifier must agree on the mode; a conflict fails the build.
+
+Sync mode is **device-only**: blocking the first screen uses the native `fetchBundle` handle's `wait()`. On the web host `fetchBundle` is an RPC that returns a Promise, so a `mode: 'sync'` import there rejects with an error saying so — use the default async mode with `<Loading>`.
+
+## Differences from ReactLynx
+
+The runtime contract (bundle layout, `lynx.loadLazyBundle`, the main-thread prepare method) is the same; the component-facing API is Solid's:
+
+- `lazy()` + `<Loading fallback>` instead of `lazy()` + `<Suspense fallback>`.
+- Failures are an explicit boundary (`<Errored>`) rather than a thrown promise reaching an error boundary.
+- `Loading` renders its `fallback` until the subtree resolves, then swaps to the children. There is no concurrent, interruptible rendering, so a resolved lazy component commits in one pass.
+- Solid 2 dropped `Suspense`; any older example using `<Suspense>` needs the two-line change to `<Loading>`.
+
+## Limits
+
+- Code splitting covers `import()` inside the app. A separate project that only *produces* a lazy bundle (`experimental_isLazyBundle` in ReactLynx) is not supported — split inside the app that renders the component.
+- Dynamic imports of non-component modules are executed the same way, but `lazy()` requires the `{ default }` shape described above.
+- The main-thread mirror only understands a literal specifier. A computed one such as ``import(`./lazy/${name}`)`` still splits and its background section still ships, but the chunk gets no `main-thread` section at all — no `registerSkeleton`, no worklets — so the component cannot render: the engine has no template for it. Always use a string literal.
+- There is no build-time preload hint: the first use of a bundle is the request. Warm a bundle early by rendering its component under `<Loading>` in a subtree that is already on screen, or (device only) by importing it with `mode: 'sync'`.
+- [`enableMtIfr`](/guide/mt-ifr) does not support dynamic imports at all — `lazy()` or a plain `import()`, and the build rejects them. That mode renders the first screen on the main thread with solid-js's one-shot server build: `lazy()` throws there (`no asset manifest is set`) as soon as the component renders, and `Loading` does not catch it, so the whole main-thread render is abandoned; a plain `import()` would go through the main thread's never-settling loader arm instead. The check runs on each app module's main-thread compile — after `__BACKGROUND__` / `__JS__` branches are folded away, so an import that only the background can run is fine — which means it does not matter whether the first screen actually reaches the import.

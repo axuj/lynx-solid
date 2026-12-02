@@ -145,10 +145,10 @@ importers:
         version: 0.7.3(@rsbuild/core@2.3.2(core-js@3.51.0))
       '@lynx-js/react':
         specifier: 'catalog:'
-        version: 0.129.4(@lynx-js/types@4.4.2)(@types/react@19.3.0)
+        version: 0.129.4(@lynx-js/types@4.4.2)(@types/react@18.3.31)
       '@lynx-js/rsbuild-plugin':
         specifier: 'catalog:'
-        version: 0.2.0(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
+        version: 0.2.0(@lynx-js/lynx-core@0.1.4)(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
       '@lynx-js/runtime-wrapper-webpack-plugin':
         specifier: 'catalog:'
         version: 0.2.6
@@ -157,7 +157,7 @@ importers:
         version: 0.5.1(tailwindcss@3.4.17)
       '@lynx-js/template-webpack-plugin':
         specifier: 'catalog:'
-        version: 0.16.9(tslib@2.8.1)
+        version: 0.16.9(@lynx-js/lynx-core@0.1.4)(tslib@2.8.1)
       '@lynx-js/type-element-api':
         specifier: 0.0.10
         version: 0.0.10
@@ -166,7 +166,7 @@ importers:
         version: 4.4.2
       '@lynx-js/web-core':
         specifier: ^0.26.9
-        version: 0.26.9(tslib@2.8.1)
+        version: 0.26.9(@lynx-js/lynx-core@0.1.4)(tslib@2.8.1)
       '@lynx-js/web-elements':
         specifier: 0.12.19
         version: 0.12.19(tslib@2.8.1)
@@ -296,7 +296,7 @@ importers:
     devDependencies:
       '@lynx-js/rsbuild-plugin':
         specifier: 'catalog:'
-        version: 0.2.0(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
+        version: 0.2.0(@lynx-js/lynx-core@0.1.4)(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
       '@lynx-js/types':
         specifier: 'catalog:'
         version: 4.4.2
@@ -321,7 +321,7 @@ importers:
     devDependencies:
       '@lynx-js/rsbuild-plugin':
         specifier: 'catalog:'
-        version: 0.2.0(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
+        version: 0.2.0(@lynx-js/lynx-core@0.1.4)(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
       '@lynx-js/types':
         specifier: 'catalog:'
         version: 4.4.2
@@ -343,7 +343,7 @@ importers:
         version: 0.22.3(@lynx-js/react@0.129.4(@lynx-js/types@4.4.2)(@types/react@18.3.31))(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
       '@lynx-js/rsbuild-plugin':
         specifier: 'catalog:'
-        version: 0.2.0(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
+        version: 0.2.0(@lynx-js/lynx-core@0.1.4)(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
       '@lynx-js/types':
         specifier: 'catalog:'
         version: 4.4.2
@@ -353,6 +353,46 @@ importers:
       '@types/react':
         specifier: ^18.3.0
         version: 18.3.31
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  examples/code-splitting:
+    dependencies:
+      '@lynx-solid/plugin':
+        specifier: workspace:*
+        version: link:../../packages/plugin
+      '@lynx-solid/runtime':
+        specifier: workspace:*
+        version: link:../../packages/runtime
+      '@tanstack/solid-router':
+        specifier: 2.0.0-rc.9
+        version: 2.0.0-rc.9(@solidjs/web@2.0.3(solid-js@2.0.3))(solid-js@2.0.3)
+      solid-js:
+        specifier: 'catalog:'
+        version: 2.0.3
+    devDependencies:
+      '@lynx-js/rsbuild-plugin':
+        specifier: 'catalog:'
+        version: 0.2.0(@lynx-js/lynx-core@0.1.4)(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
+      '@lynx-js/types':
+        specifier: 'catalog:'
+        version: 4.4.2
+      '@lynx-js/web-core':
+        specifier: ^0.26.5
+        version: 0.26.9(@lynx-js/lynx-core@0.1.4)(tslib@2.8.1)
+      '@lynx-js/web-elements':
+        specifier: 0.12.15
+        version: 0.12.15(tslib@2.8.1)
+      '@lynx-js/web-rsbuild-server-middleware':
+        specifier: ^0.26.5
+        version: 0.26.5
+      '@rsbuild/core':
+        specifier: 'catalog:'
+        version: 2.3.2(core-js@3.51.0)
+      '@tanstack/router-plugin':
+        specifier: ^1.168.37
+        version: 1.168.48(@rsbuild/core@2.3.2(core-js@3.51.0))(@rspack/core@2.3.2)(cssnano@7.1.9(postcss@8.5.28))(postcss@8.5.28)(vite@8.3.0(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.106.1)(sass-embedded@1.105.0)(terser@5.51.2)(yaml@2.9.1))(webpack@5.111.1)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -371,7 +411,7 @@ importers:
     devDependencies:
       '@lynx-js/rsbuild-plugin':
         specifier: 'catalog:'
-        version: 0.2.0(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
+        version: 0.2.0(@lynx-js/lynx-core@0.1.4)(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
       '@lynx-js/types':
         specifier: 'catalog:'
         version: 4.4.2
@@ -396,7 +436,7 @@ importers:
     devDependencies:
       '@lynx-js/rsbuild-plugin':
         specifier: 'catalog:'
-        version: 0.2.0(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
+        version: 0.2.0(@lynx-js/lynx-core@0.1.4)(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
       '@lynx-js/types':
         specifier: 'catalog:'
         version: 4.4.2
@@ -433,7 +473,7 @@ importers:
     devDependencies:
       '@lynx-js/rsbuild-plugin':
         specifier: 'catalog:'
-        version: 0.2.0(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
+        version: 0.2.0(@lynx-js/lynx-core@0.1.4)(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
       '@lynx-js/types':
         specifier: 'catalog:'
         version: 4.4.2
@@ -479,7 +519,7 @@ importers:
     devDependencies:
       '@lynx-js/rsbuild-plugin':
         specifier: 'catalog:'
-        version: 0.2.0(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
+        version: 0.2.0(@lynx-js/lynx-core@0.1.4)(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
       '@lynx-js/tailwind-preset':
         specifier: 'catalog:'
         version: 0.5.1(tailwindcss@3.4.17)
@@ -516,7 +556,7 @@ importers:
     devDependencies:
       '@lynx-js/rsbuild-plugin':
         specifier: 'catalog:'
-        version: 0.2.0(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
+        version: 0.2.0(@lynx-js/lynx-core@0.1.4)(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
       '@lynx-js/types':
         specifier: 'catalog:'
         version: 4.4.2
@@ -541,7 +581,7 @@ importers:
     devDependencies:
       '@lynx-js/rsbuild-plugin':
         specifier: 'catalog:'
-        version: 0.2.0(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
+        version: 0.2.0(@lynx-js/lynx-core@0.1.4)(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
       '@rsbuild/core':
         specifier: 'catalog:'
         version: 2.3.2(core-js@3.51.0)
@@ -569,7 +609,7 @@ importers:
     devDependencies:
       '@lynx-js/rsbuild-plugin':
         specifier: 'catalog:'
-        version: 0.2.0(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
+        version: 0.2.0(@lynx-js/lynx-core@0.1.4)(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
       '@lynx-js/types':
         specifier: 'catalog:'
         version: 4.4.2
@@ -597,7 +637,7 @@ importers:
     devDependencies:
       '@lynx-js/rsbuild-plugin':
         specifier: 'catalog:'
-        version: 0.2.0(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
+        version: 0.2.0(@lynx-js/lynx-core@0.1.4)(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
       '@lynx-js/types':
         specifier: 'catalog:'
         version: 4.4.2
@@ -615,11 +655,11 @@ importers:
         version: 0.2.6
       '@lynx-js/template-webpack-plugin':
         specifier: 'catalog:'
-        version: 0.16.9(tslib@2.8.1)
+        version: 0.16.9(@lynx-js/lynx-core@0.1.4)(tslib@2.8.1)
     devDependencies:
       '@lynx-js/rsbuild-plugin':
         specifier: 'catalog:'
-        version: 0.2.0(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
+        version: 0.2.0(@lynx-js/lynx-core@0.1.4)(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
       '@rsbuild/core':
         specifier: 'catalog:'
         version: 2.3.2(core-js@3.51.0)
@@ -641,7 +681,7 @@ importers:
     devDependencies:
       '@lynx-js/rsbuild-plugin':
         specifier: 'catalog:'
-        version: 0.2.0(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
+        version: 0.2.0(@lynx-js/lynx-core@0.1.4)(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
       '@lynx-js/types':
         specifier: 'catalog:'
         version: 4.4.2
@@ -666,7 +706,7 @@ importers:
     devDependencies:
       '@lynx-js/rsbuild-plugin':
         specifier: 'catalog:'
-        version: 0.2.0(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
+        version: 0.2.0(@lynx-js/lynx-core@0.1.4)(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
       '@rsbuild/core':
         specifier: 'catalog:'
         version: 2.3.2(core-js@3.51.0)
@@ -688,7 +728,7 @@ importers:
     devDependencies:
       '@lynx-js/rsbuild-plugin':
         specifier: 'catalog:'
-        version: 0.2.0(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
+        version: 0.2.0(@lynx-js/lynx-core@0.1.4)(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
       '@lynx-js/tailwind-preset':
         specifier: 'catalog:'
         version: 0.5.1(tailwindcss@3.4.17)
@@ -722,7 +762,7 @@ importers:
     devDependencies:
       '@lynx-js/rsbuild-plugin':
         specifier: 'catalog:'
-        version: 0.2.0(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
+        version: 0.2.0(@lynx-js/lynx-core@0.1.4)(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
       '@lynx-js/types':
         specifier: 'catalog:'
         version: 4.4.2
@@ -747,7 +787,7 @@ importers:
     devDependencies:
       '@lynx-js/rsbuild-plugin':
         specifier: 'catalog:'
-        version: 0.2.0(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
+        version: 0.2.0(@lynx-js/lynx-core@0.1.4)(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
       '@lynx-js/types':
         specifier: 'catalog:'
         version: 4.4.2
@@ -772,7 +812,7 @@ importers:
     devDependencies:
       '@lynx-js/rsbuild-plugin':
         specifier: 'catalog:'
-        version: 0.2.0(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
+        version: 0.2.0(@lynx-js/lynx-core@0.1.4)(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
       '@lynx-js/types':
         specifier: 'catalog:'
         version: 4.4.2
@@ -810,7 +850,7 @@ importers:
         version: 7.29.8
       '@lynx-js/react':
         specifier: 'catalog:'
-        version: 0.129.4(@lynx-js/types@4.4.2)(@types/react@19.3.0)
+        version: 0.129.4(@lynx-js/types@4.4.2)(@types/react@18.3.31)
       babel-plugin-transform-async-to-promises:
         specifier: ^0.8.18
         version: 0.8.18
@@ -829,16 +869,16 @@ importers:
     dependencies:
       '@lynx-js/react':
         specifier: 'catalog:'
-        version: 0.129.4(@lynx-js/types@4.4.2)(@types/react@19.3.0)
+        version: 0.129.4(@lynx-js/types@4.4.2)(@types/react@18.3.31)
       '@lynx-js/rsbuild-plugin':
         specifier: 'catalog:'
-        version: 0.2.0(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
+        version: 0.2.0(@lynx-js/lynx-core@0.1.4)(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)
       '@lynx-js/runtime-wrapper-webpack-plugin':
         specifier: 'catalog:'
         version: 0.2.6
       '@lynx-js/template-webpack-plugin':
         specifier: 'catalog:'
-        version: 0.16.9(tslib@2.8.1)
+        version: 0.16.9(@lynx-js/lynx-core@0.1.4)(tslib@2.8.1)
       '@lynx-solid/compiler':
         specifier: workspace:*
         version: link:../compiler
@@ -2382,6 +2422,11 @@ packages:
         optional: true
       tslib:
         optional: true
+
+  '@lynx-js/web-elements@0.12.15':
+    resolution: {integrity: sha512-scVv4ghua54SvK3/uv+QGBdU6S6XeLq/RuVs2DqHGn/82gF6FnXhLPUTS960arV7QVqX+tDblD+juvoo5Y/dFA==}
+    peerDependencies:
+      tslib: ^2.5.0
 
   '@lynx-js/web-elements@0.12.18':
     resolution: {integrity: sha512-Zi3gFqpMvUvIClU6PZkjeer8wIeWubFdssouGSs81hn98xxgkm4f2tVBoEp16QudcT8bzEZUJUwEGdPixb0xiw==}
@@ -9218,14 +9263,6 @@ snapshots:
     transitivePeerDependencies:
       - preact-render-to-string
 
-  '@lynx-js/react@0.129.4(@lynx-js/types@4.4.2)(@types/react@19.3.0)':
-    dependencies:
-      '@lynx-js/types': 4.4.2
-      '@types/react': 19.3.0
-      preact: 11.0.0-rc.1-20261117064723-40db422
-    transitivePeerDependencies:
-      - preact-render-to-string
-
   '@lynx-js/rsbuild-plugin@0.1.9(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)':
     dependencies:
       '@lynx-js/cache-events-webpack-plugin': 0.2.3
@@ -9247,13 +9284,13 @@ snapshots:
       - csso
       - lightningcss
 
-  '@lynx-js/rsbuild-plugin@0.2.0(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)':
+  '@lynx-js/rsbuild-plugin@0.2.0(@lynx-js/lynx-core@0.1.4)(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(tslib@2.8.1)(webpack@5.111.1)':
     dependencies:
       '@lynx-js/cache-events-webpack-plugin': 0.2.4
       '@lynx-js/chunk-loading-webpack-plugin': 0.4.3
       '@lynx-js/debug-metadata-rsbuild-plugin': 0.2.3(@rsbuild/core@2.3.2(core-js@3.51.0))
       '@lynx-js/runtime-wrapper-webpack-plugin': 0.2.6
-      '@lynx-js/template-webpack-plugin': 0.16.9(tslib@2.8.1)
+      '@lynx-js/template-webpack-plugin': 0.16.9(@lynx-js/lynx-core@0.1.4)(tslib@2.8.1)
       '@lynx-js/web-rsbuild-server-middleware': 0.26.9
       '@lynx-js/webpack-dev-transport': 0.4.1
       '@lynx-js/websocket': 0.0.4
@@ -9261,7 +9298,6 @@ snapshots:
       '@rsbuild/plugin-css-minimizer': 2.0.1(@rsbuild/core@2.3.2(core-js@3.51.0))(esbuild@0.28.2)(webpack@5.111.1)
     transitivePeerDependencies:
       - '@lynx-js/animax'
-      - '@lynx-js/lynx-core'
       - '@parcel/css'
       - '@swc/css'
       - clean-css
@@ -9297,12 +9333,12 @@ snapshots:
       - '@lynx-js/animax'
       - '@lynx-js/lynx-core'
 
-  '@lynx-js/template-webpack-plugin@0.16.9(tslib@2.8.1)':
+  '@lynx-js/template-webpack-plugin@0.16.9(@lynx-js/lynx-core@0.1.4)(tslib@2.8.1)':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       '@lynx-js/css-serializer': 0.1.9
       '@lynx-js/tasm': 0.0.49
-      '@lynx-js/web-core': 0.26.9(tslib@2.8.1)
+      '@lynx-js/web-core': 0.26.9(@lynx-js/lynx-core@0.1.4)(tslib@2.8.1)
       '@lynx-js/webpack-runtime-globals': 0.0.9
       '@rspack/lite-tapable': 1.3.0
       css-tree: 3.2.1
@@ -9310,7 +9346,6 @@ snapshots:
       tinypool: 2.2.0
     transitivePeerDependencies:
       - '@lynx-js/animax'
-      - '@lynx-js/lynx-core'
 
   '@lynx-js/type-element-api@0.0.10': {}
 
@@ -9347,14 +9382,11 @@ snapshots:
       tslib: 2.8.1
       wasm-feature-detect: 1.9.0
 
-  '@lynx-js/web-core@0.26.9(tslib@2.8.1)':
+  '@lynx-js/web-elements@0.12.15(tslib@2.8.1)':
     dependencies:
-      '@lynx-js/css-serializer': 0.1.9
-      '@lynx-js/lynx-xml': 0.1.0
-      '@lynx-js/web-elements': 0.12.19(tslib@2.8.1)
-      '@lynx-js/web-worker-rpc': 0.26.9
+      dompurify: 3.4.18
+      markdown-it: 15.0.3
       tslib: 2.8.1
-      wasm-feature-detect: 1.9.0
 
   '@lynx-js/web-elements@0.12.18(tslib@2.8.1)':
     dependencies:

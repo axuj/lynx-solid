@@ -28,10 +28,17 @@ This product contains code derived from or inspired by the following projects:
 - React Lynx / lynx-stack (Apache-2.0)
   https://github.com/lynx-family/lynx-stack
   Copyright Lynx Authors
-  Conventions we follow rather than code we ship: the background-only marker
-  package used to poison background-only modules, the shared-layer runtime
-  model behind Main Thread Script, and the calibration baseline used by the
-  benchmarks.
+  Conventions we follow, plus code ported from it. Conventions: the
+  background-only marker package used to poison background-only modules, the
+  shared-layer runtime model behind Main Thread Script, and the calibration
+  baseline used by the benchmarks.
+  Ported code (lazy bundle loading / code splitting), rewritten for this
+  runtime: packages/runtime/src/background/lazy-bundle.ts,
+  packages/runtime/src/main-thread/lazy-bundle.ts,
+  packages/plugin/src/main-thread-chunk-wrapper.ts,
+  and `LazyBundleRuntimePlugin` in packages/plugin/src/lynx-template-hooks.ts
+  (the install-and-require-every-module runtime, after
+  `LynxProcessEvalResultRuntimeModule.ts` in react-webpack-plugin).
 
 - lynx-examples (Apache-2.0)
   https://github.com/lynx-family/lynx-examples

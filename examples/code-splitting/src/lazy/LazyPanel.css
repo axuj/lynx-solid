@@ -1,0 +1,31 @@
+.lazy-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 12px;
+  background-color: #fff6e8;
+}
+
+.lazy-panel__title {
+  font-size: 26px;
+  font-weight: 600;
+  color: #6b3d00;
+}
+
+.lazy-panel__button {
+  padding: 10px 16px;
+  border-radius: 8px;
+  background-color: #b36b00;
+}
+
+.lazy-panel__button-label {
+  font-size: 22px;
+  color: #ffffff;
+}
+
+.lazy-panel__body {
+  font-size: 22px;
+  color: #6b3d00;
+}

@@ -22,6 +22,7 @@ declare global {
   var __lynxSetB: ((v: unknown) => void) | undefined
   var __lynxSetListA: ((v: unknown) => void) | undefined
   var __lynxSetListB: ((v: unknown) => void) | undefined
+  var __lynxReleaseLazy: (() => void) | undefined
 }
 
 export {}

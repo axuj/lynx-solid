@@ -285,6 +285,22 @@ fetch 已 resolve，树变成壳 + 列表）。同步且小的首屏（`counter`
 **worklet 代码也算应用代码**：某个 worklet 在**非 IFR** 的 MT 上裸读 `queueMicrotask`/`self` 会炸，这是有意为之——
 runtime 不为它装任何东西。
 
+### 不支持：动态 import
+
+打开 `enableMtIfr` 时，`lazy()` 和普通的 `import()` 都会在**构建期被拒**。两者都在 MT 上失败，而且失败得很安静，
+看起来像页面正常：
+
+- `lazy()` 来自 solid 的一次性 server 构建。组件一渲染就抛 `lazy() called … but no asset manifest is set`——
+  那个 context 只有 `renderToStream` / `renderToString` 才会装。`Loading` 只接 `NotReadyError`，所以这个错会从
+  `renderPage` 冒出去，整个首屏渲染被放弃，后台再把全部内容重画一遍：页面看着没问题，IFR 白做了。
+- 普通 `import()` 会走到主线程那个永远不 resolve 的加载分支，`await` 不再回来。
+
+检查跑在每个应用模块的主线程编译产物上——`__BACKGROUND__` / `__JS__` 分支已经折掉，所以只有后台会执行的 import
+不受影响。不经过 loader 的模块（共享层、runtime 自己的树、bootstrap，以及 staged solid build）不被扫描：那里的
+动态 import 会照常构建，然后在 MT 上永远挂着。
+
+非 IFR 构建的代码拆分不受影响，见[代码拆分](/zh/guide/code-splitting)。
+
 ## 如果你想试
 
 配置：

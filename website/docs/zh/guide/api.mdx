@@ -99,12 +99,17 @@ export default defineConfig({
       // 也要跟进 node_modules（与 vue-lynx 的 `includeWorkletPackages`
       // 语义一致：https://github.com/Huxpro/vue-lynx）。
       includeWorkletPackages: [],
+      // bundle 所需的最低引擎版本，原样写进模板头部当 `targetSdkVersion`。
+      // lazy bundle 需要 3.9+ 的 `lynx.fetchBundle`；声明更低也能构建，
+      // 但会警告那些设备上 `import()` 会失败。当前编码器上限是 3.9，
+      // 升级路径见「代码拆分」。
+      engineVersion: '3.9',
     }),
   ],
 })
 ```
 
-Lynx bundle 必须单文件——`performance.chunkSplit: 'all-in-one'` 别动（插件对别的会告警），`splitChunks: false` / `runtimeChunk: false` 配好。
+**主** bundle 必须单文件——`performance.chunkSplit: 'all-in-one'` 别动（插件对别的会告警），`splitChunks: false` / `runtimeChunk: false` 配好。lazy bundle 本来就是独立文件，不受这个设置影响。
 
 ## JSX 内建元素
 

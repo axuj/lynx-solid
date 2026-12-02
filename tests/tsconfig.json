@@ -20,6 +20,8 @@
     "**/*.ts",
     "../packages/runtime/src/internal/globals.d.ts",
     "../packages/runtime/src/internal/papi.d.ts",
-    "../packages/runtime/src/internal/dev.d.ts"
+    "../packages/runtime/src/internal/dev.d.ts",
+    "../packages/runtime/src/internal/macros.d.ts",
+    "../packages/runtime/src/internal/lazy-bundle.d.ts"
   ]
 }

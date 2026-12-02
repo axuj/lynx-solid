@@ -39,6 +39,12 @@ jobs:
       - name: Resolve docs base
         run: echo "DOCS_BASE=/${GITHUB_REPOSITORY#*/}/" >> "$GITHUB_ENV"
 
+      # Native lazy chunks need an absolute origin: the Lynx engine does not
+      # resolve the rooted `/examples/…` path the web preview can use, so a
+      # device that scanned the docs QR would fetch nothing.
+      - name: Resolve docs origin
+        run: echo "DOCS_ORIGIN=https://${GITHUB_REPOSITORY_OWNER}.github.io" >> "$GITHUB_ENV"
+
       # `build` runs prepare-examples first: the docs embed the examples' real
       # bundles, so a stale or missing dist/ would ship broken previews.
       - run: nub run -F @lynx-solid/website build

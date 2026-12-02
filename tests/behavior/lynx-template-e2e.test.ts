@@ -183,6 +183,27 @@ function App() {
 render(() => <App />)
 `
 
+const LAZY_SRC = `
+import { render } from '@lynx-solid/runtime'
+import { lazy, Loading } from 'solid-js'
+let release: any
+const gate = new Promise<any>((r) => { release = r })
+;(globalThis as any).__lynxReleaseLazy = () => release({ default: () => <text>lazy content</text> })
+const LazyText = lazy(() => gate)
+function App() {
+  return (
+    <view class="app">
+      <text>head</text>
+      <Loading fallback={'loading…'}>
+        <LazyText />
+      </Loading>
+      <text>tail</text>
+    </view>
+  )
+}
+render(() => <App />)
+`
+
 interface Scene {
   code: string
   templates: ReturnType<typeof compileDomModule>['templates']
@@ -192,7 +213,7 @@ const scenes: Record<string, Scene> = {}
 let counter = 0
 
 beforeAll(() => {
-  for (const [name, src] of Object.entries({ staticDyn: STATIC_DYN_SRC, show: SHOW_SRC, twoShows: TWOSHOWS_SRC, listShow: LISTSHOW_SRC, for: FOR_SRC, app: APP_SRC, appBindtap: APP_BINDTAP_SRC, worklet: WORKLET_SRC })) {
+  for (const [name, src] of Object.entries({ staticDyn: STATIC_DYN_SRC, show: SHOW_SRC, twoShows: TWOSHOWS_SRC, listShow: LISTSHOW_SRC, for: FOR_SRC, app: APP_SRC, appBindtap: APP_BINDTAP_SRC, worklet: WORKLET_SRC, lazy: LAZY_SRC })) {
     scenes[name] = compileDomModule(src)
   }
 })
@@ -220,6 +241,7 @@ function resetAll(): void {
   delete g.__lynxSetB
   delete g.__lynxSetListA
   delete g.__lynxSetListB
+  delete g.__lynxReleaseLazy
 }
 
 /** Write the BG module to a temp file, import it, capture ops. */
@@ -325,6 +347,29 @@ describe('lynx template e2e (fork dom pipeline)', () => {
       expect(flat).toContain(OP.SET_PROP)
       expect(flat).toContain(OP.SET_CLASS)
     }
+  })
+
+  it('renders a lazy component inside Loading between static siblings', async () => {
+    resetAll()
+    const scene = scenes.lazy!
+    const host = bootHost()
+    installSkeletons(scene)
+    const received = await runBgModule(scene)
+
+    for (const batch of received)
+      applyOps(batch)
+
+    const view = host.root.children[0]!
+    // The pending lazy import parks the boundary on its fallback, in place,
+    // between the two static siblings.
+    expect(view.children.map(c => c.attrs.text)).toEqual(['head', 'loading…', 'tail'])
+
+    received.length = 0
+    g.__lynxReleaseLazy?.()
+    await flushPromises(10)
+    for (const batch of received)
+      applyOps(batch)
+    expect(view.children.map(c => c.attrs.text)).toEqual(['head', 'lazy content', 'tail'])
   })
 
   it('toggles Show subtrees between static siblings (marker anchor)', async () => {

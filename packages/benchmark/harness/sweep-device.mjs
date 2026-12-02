@@ -16,8 +16,16 @@
  * precision = channel latency, not vsync; numbers are breadth rankings, not
  * cross-device absolutes. No browser is involved anywhere.
  *
+ * Code-split examples are rebuilt for this run's origin: the engine does no
+ * relative-path resolution, so a lazy chunk URL is baked in at build time and
+ * a bundle built for the docs origin would fetch its chunks from the wrong
+ * port. Before measuring, every example that ships `dist/lazy-bundle` is built
+ * with `LYNX_ASSET_PREFIX=http://<lan-ip>:<port>/<example>/` (the server below
+ * serves that layout). `--skip-build-split` leaves whatever is on disk.
+ *
  * Usage: node harness/sweep-device.mjs [--reps 3] [--only a,b] [--port 8402]
  *        [--channel auto|logcat|screencap] [--timeout 7000] [--probe entry]
+ *        [--skip-build-split] [--tour]
  * Output: results/examples-sweep-device.json + .md
  */
 import { Buffer } from 'node:buffer'
@@ -34,6 +42,7 @@ import { wakeDevice, withScreenAwake } from './keep-awake.mjs'
 import { stats } from './stats.mjs'
 import { listBundles, MIME, sizeOf } from './sweep-lib.mjs'
 import { CONTENT_SCORE_MIN, contentScore, decodePng } from './sweep-png.mjs'
+import { TOURS } from './sweep-tours.mjs'
 
 const harnessDir = path.dirname(fileURLToPath(import.meta.url))
 const root = path.resolve(harnessDir, '../../..')
@@ -48,6 +57,13 @@ const { values: args } = parseArgs({
     'channel': { type: 'string', default: 'auto' },
     'timeout': { type: 'string', default: '7000' },
     'probe': { type: 'string', default: '' },
+    // Lazy chunks carry an absolute origin baked at build time. The default
+    // rebuilds such examples for this server; this opts out (e.g. when the
+    // dist was just built for this exact origin).
+    'skip-build-split': { type: 'boolean', default: false },
+    // Replay one scripted interaction per entry after the first screen, and
+    // require it to change the frame (see sweep-tours.mjs).
+    'tour': { type: 'boolean', default: false },
     // Upper bound for how long this run may keep the screen awake, in minutes.
     // `screen_off_timeout` is persistent (survives reboots, applies to the whole
     // phone), so it is bounded rather than "never" and written back on exit.
@@ -144,7 +160,9 @@ function clockOffset(serial) {
 function startServer() {
   const server = http.createServer((req, res) => {
     const urlPath = (req.url ?? '/').split('?')[0]
-    const m = /^\/([^/]+)\/([^/]+)$/.exec(urlPath)
+    // Nested paths matter: a code-split example's chunks live in
+    // `dist/lazy-bundle/…` and are requested at `/<example>/lazy-bundle/…`.
+    const m = /^\/([^/]+)\/(.+)$/.exec(urlPath)
     console.log(`[sweep-device] GET ${urlPath} ${m ? '' : '(no match)'}`)
     if (m) {
       const base = path.resolve(path.join(examplesDir, m[1], 'dist'))
@@ -277,6 +295,16 @@ function rowNotes(file, r) {
   return notes
 }
 
+/** Compact report cell for a row's tour: `2/2`, `1/2 ✗`, `skip` or `—`. */
+function tourCell(t) {
+  if (!t)
+    return '—'
+  if (t.skipped)
+    return 'skip'
+  const ok = t.steps.filter(s => s.ok).length
+  return `${ok}/${t.steps.length}${t.ok ? '' : ' ✗'}`
+}
+
 /** One entry: force-stop → baseline → open → measure, per rep. */
 async function runEntry(serial, row, base, offset) {
   // A dark display measures a partial layout, not the app — and it still
@@ -324,7 +352,9 @@ function logcatErrors(serial) {
   const log = adb(serial, ['logcat', '-d', '-t', '400'], { allowFail: true })
   return log
     .split('\n')
-    .filter(l => /JS ERROR|AndroidRuntime|FATAL|lynx-solid.*(?:failed|error)/i.test(l))
+    // `input` runs its own AndroidRuntime process and logs D/I lines from it —
+    // those are not app errors. Only its E line (or a crash) counts.
+    .filter(l => /JS ERROR|E AndroidRuntime|FATAL|lynx-solid.*(?:failed|error)/i.test(l))
     .slice(-5)
 }
 
@@ -336,6 +366,124 @@ function saveFailShot(serial) {
       fs.writeFileSync(path.join(resultsDir, 'examples-sweep-device-FAIL.png'), Buffer.from(res.stdout))
   }
   catch {}
+}
+
+/** Share of content-area pixels that differ between two decoded frames. */
+function changedFraction(before, after) {
+  if (before.width !== after.width || before.height !== after.height)
+    return 0
+  const top = Math.round(before.height * 0.12)
+  const bottom = Math.round(before.height * 0.97)
+  let changed = 0
+  let total = 0
+  for (let y = top; y < bottom; y++) {
+    for (let x = 0; x < before.width; x++) {
+      const o = (y * before.width + x) * before.channels
+      total++
+      if (before.data[o] !== after.data[o] || before.data[o + 1] !== after.data[o + 1] || before.data[o + 2] !== after.data[o + 2])
+        changed++
+    }
+  }
+  return changed / total
+}
+
+/**
+ * Replay an entry's scripted interaction (sweep-tours.mjs) after its
+ * first-screen measurement, and require every step to change the frame.
+ *
+ * Covers the input → framework → render path. A step passing means the pixels
+ * under the status bar changed. New JS errors are collected separately by the
+ * caller, so a tap that throws still shows up.
+ */
+async function runTour(serial, row, base) {
+  const steps = TOURS[`${row.example}/${row.entry}`]
+  if (!steps)
+    return { skipped: true, steps: [] }
+
+  adb(serial, ['shell', 'am', 'force-stop', 'com.lynx.explorer'], { allowFail: true })
+  await sleep(400)
+  const url = `http://${base}/${row.example}/${row.entry}?tour=${Date.now()}`
+  adb(serial, ['shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', `lynx://open?url=${encodeURIComponent(url)}`], { allowFail: true })
+  await sleep(2600)
+
+  const first = screencapPng(serial)
+  if (!first)
+    return { ok: false, steps: [], error: 'no frame before the tour' }
+  let before = decodePng(first)
+
+  const results = []
+  for (const step of steps) {
+    const name = step.name ?? (step.text ? 'text' : step.swipe ? 'swipe' : 'tap')
+    if (step.tap) {
+      adb(serial, ['shell', 'input', 'tap', String(Math.round(step.tap[0] * before.width)), String(Math.round(step.tap[1] * before.height))], { allowFail: true })
+    }
+    else if (step.swipe) {
+      const [x1, y1, x2, y2] = step.swipe
+      adb(serial, ['shell', 'input', 'swipe', String(Math.round(x1 * before.width)), String(Math.round(y1 * before.height)), String(Math.round(x2 * before.width)), String(Math.round(y2 * before.height)), String(step.ms ?? 400)], { allowFail: true })
+    }
+    else if (step.text) {
+      adb(serial, ['shell', 'input', 'text', step.text], { allowFail: true })
+    }
+
+    await sleep(step.waitMs ?? (step.swipe ? 900 : 800))
+    const png = screencapPng(serial)
+    if (!png) {
+      results.push({ name, ok: false, changed: 0 })
+      continue
+    }
+    const after = decodePng(png)
+    const changed = changedFraction(before, after)
+    results.push({ name, ok: changed > 0.0001, changed: Number(changed.toFixed(5)) })
+    before = after
+  }
+  return { ok: results.length > 0 && results.every(s => s.ok), steps: results }
+}
+
+/**
+ * Rebuild every example that ships lazy chunks for this run's origin.
+ *
+ * The engine passes a chunk URL straight to the loader — no relative
+ * resolution — so the prefix is baked into the entry at build time. A bundle
+ * built for the docs server (or a dev server) would ask for its chunks on
+ * another port and this sweep would measure a broken page. Each such example
+ * is rebuilt with `LYNX_ASSET_PREFIX=http://<lan-ip>:<port>/<example>/`,
+ * which is exactly how `startServer` exposes it.
+ *
+ * An entry already containing that prefix is left alone, so a second run with
+ * the same port costs nothing.
+ */
+function buildSplitExamples(base) {
+  const rebuilt = []
+  if (args['skip-build-split'])
+    return rebuilt
+
+  for (const d of fs.readdirSync(examplesDir, { withFileTypes: true })) {
+    if (!d.isDirectory() || (ONLY && !ONLY.has(d.name)))
+      continue
+    const exampleDir = path.join(examplesDir, d.name)
+    const dist = path.join(exampleDir, 'dist')
+    if (!fs.existsSync(path.join(dist, 'lazy-bundle')))
+      continue
+
+    const origin = `http://${base}/${d.name}/`
+    const entries = fs.readdirSync(dist).filter(f => f.endsWith('.lynx.bundle'))
+    if (entries.some(f => fs.readFileSync(path.join(dist, f), 'utf8').includes(origin)))
+      continue
+
+    console.log(`[sweep-device] rebuilding ${d.name} for ${origin}`)
+    // A command string plus shell: spawning npx.cmd directly fails without a
+    // shell on Windows (EINVAL), and the argv+shell form is deprecated.
+    const res = spawnSync('npx rsbuild build', {
+      cwd: exampleDir,
+      env: { ...process.env, LYNX_ASSET_PREFIX: origin },
+      stdio: 'inherit',
+      shell: true,
+    })
+    if (res.status !== 0)
+      throw new Error(`rebuild for the sweep origin failed: ${d.name} (${res.error?.message ?? `exit ${res.status}`})`)
+    rebuilt.push(d.name)
+  }
+  return rebuilt
 }
 
 /** Probe mode: one entry, dump raw evidence for channel refinement. */
@@ -406,6 +554,8 @@ async function main() {
       return
     }
 
+    const splitRebuilt = buildSplitExamples(base)
+
     const { allLynx } = listBundles(examplesDir, ONLY)
     if (allLynx.length === 0) {
       console.error('[sweep-device] no bundles found')
@@ -418,6 +568,10 @@ async function main() {
       // wireless port may rotate mid-run — re-resolve per entry
       const ser = ensureSerial(serial)
       const r = await runEntry(ser, row, base, clockOffset(ser))
+      const notes = rowNotes(row.file, r)
+      const tour = args.tour ? await runTour(ser, row, base) : null
+      if (tour && !tour.skipped && !tour.ok)
+        notes.push(`tour failed: ${tour.steps.filter(s => !s.ok).map(s => s.name).join(', ') || 'no frame'}`)
       const errs = logcatErrors(ser)
       const size = sizeOf(row.file)
       const entry = {
@@ -432,7 +586,8 @@ async function main() {
         lynxRaw: size.raw,
         lynxGzip: size.gzip,
         errors: errs,
-        notes: rowNotes(row.file, r),
+        tour,
+        notes,
       }
       rows.push(entry)
       if (r.status === 'DNF')
@@ -440,6 +595,7 @@ async function main() {
       console.log(
         `[sweep-device] ${entry.example}/${entry.entry} open=${entry.openMs ?? 'DNF'}ms (${entry.channel})`
         + ` logcat=${entry.logcatMs ?? '–'} screencap=${entry.screencapMs ?? '–'}`
+        + `${tour ? ` tour=${tourCell(tour)}` : ''}`
         + `${errs.length ? ` errors=${errs.length}` : ''}`
         + `${entry.notes.length ? ` NOTE[${entry.notes.join('; ')}]` : ''}`
         + `${r.sawLine ? ` line="${r.sawLine.slice(0, 80)}"` : ''}`,
@@ -459,6 +615,8 @@ async function main() {
         timeoutMs: TIMEOUT,
         clockOffsetMs: offset,
         host: `${os.cpus().length}× ${os.cpus()[0]?.model ?? '?'}`,
+        splitRebuilt,
+        tour: Boolean(args.tour),
         method: 'cold open per rep (force-stop → lynx://open) — open→content includes Explorer cold start + LAN fetch + BG eval + render; primary = logcat milestone when present, else PNG content-score transition; no browser involved',
       },
       rows,
@@ -471,11 +629,11 @@ async function main() {
     md += `- reps: ${REPS} (cold open each), channel: ${CHANNEL}, timeout ${TIMEOUT}ms\n`
     md += `- method: ${result.meta.method}\n`
     md += `- related: bundle sizes in examples-sweep.md; reference: vue-lynx-vapor examples-sweep\n`
-    md += `| example | entry | open→content ms | channel | logcat | screencap | lynx gzip | status | errors | notes |\n`
-    md += `|---|---|---|---|---|---|---|---|---|---|\n`
+    md += `| example | entry | open→content ms | channel | logcat | screencap | lynx gzip | status | errors | tour | notes |\n`
+    md += `|---|---|---|---|---|---|---|---|---|---|---|\n`
     for (const r of rows) {
       md += `| ${r.example} | ${r.entry} | ${r.openMs ?? 'DNF'} | ${r.channel} | ${r.logcatMs ?? '—'} | ${r.screencapMs ?? '—'}`
-        + ` | ${r.lynxGzip} | ${r.status} | ${r.errors.length || '—'} | ${r.notes.length ? `⚠ ${r.notes.join('; ')}` : '—'} |\n`
+        + ` | ${r.lynxGzip} | ${r.status} | ${r.errors.length || '—'} | ${tourCell(r.tour)} | ${r.notes.length ? `⚠ ${r.notes.join('; ')}` : '—'} |\n`
     }
     const dnfs = rows.filter(r => r.status === 'DNF')
     if (dnfs.length > 0)

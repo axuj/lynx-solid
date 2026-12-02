@@ -133,3 +133,84 @@ describe('worklet-mt-loader shell contract', () => {
     expect(out).not.toContain('export')
   })
 })
+
+/** Same loader, but capturing `emitError` — the IFR gate reports through it. */
+function runLoaderWithErrors(
+  resourcePath: string,
+  source: string,
+  options: { enableIfr: boolean },
+): Promise<{ out: string, errors: string[] }> {
+  return new Promise<{ out: string, errors: string[] }>((resolve, reject) => {
+    const errors: string[] = []
+    const ctx = {
+      resourcePath,
+      context: path.dirname(resourcePath),
+      rootContext: PKG,
+      cacheable: (): void => {},
+      emitError: (err: Error): void => {
+        errors.push(err.message)
+      },
+      async: () => (err: unknown, result?: string): void => {
+        if (err)
+          reject(err instanceof Error ? err : new Error(String(err)))
+        else resolve({ out: result ?? '', errors })
+      },
+      getOptions: (): WorkletLoaderMTOptions => ({
+        srcRoot: SRC_ROOT,
+        includeWorkletPackages: [],
+        enableIfr: options.enableIfr,
+      }),
+      getResolve: () => async (_context: string, request: string): Promise<string | null> => {
+        if (request.startsWith('.'))
+          return path.resolve(path.dirname(resourcePath), request)
+        return null
+      },
+    }
+    workletMtLoader.call(ctx as unknown as LoaderContext<WorkletLoaderMTOptions>, source)
+  })
+}
+
+describe('worklet-mt-loader IFR gate (dynamic imports)', () => {
+  const resourcePath = path.resolve(PKG, 'examples/code-splitting/src/IfrGate.tsx')
+  const app = (body: string): string =>
+    `export function App() {\n${body}\n  return <view>x</view>\n}\n`
+
+  it('rejects an unguarded import()', async () => {
+    const { errors } = await runLoaderWithErrors(
+      resourcePath,
+      app(`  const p = import('./Lazy')`),
+      { enableIfr: true },
+    )
+    expect(errors.join('\n')).toContain('dynamic import() is not supported with enableMtIfr')
+  })
+
+  it('rejects a computed specifier too', async () => {
+    const { errors } = await runLoaderWithErrors(
+      resourcePath,
+      app(`  const p = import(\`./lazy/\${name}\`)`),
+      { enableIfr: true },
+    )
+    expect(errors.join('\n')).toContain('dynamic import() is not supported with enableMtIfr')
+  })
+
+  it('allows an import the MT compile folds away (__BACKGROUND__ guard)', async () => {
+    // The gate reads the compiled output, not the source: a background-only
+    // branch is dead code on the MT, so rejecting it would fail a project that
+    // builds and runs fine.
+    const { errors } = await runLoaderWithErrors(
+      resourcePath,
+      app(`  if (__BACKGROUND__) { import('./admin') }`),
+      { enableIfr: true },
+    )
+    expect(errors).toEqual([])
+  })
+
+  it('stays quiet when IFR is off', async () => {
+    const { errors } = await runLoaderWithErrors(
+      resourcePath,
+      app(`  const p = import('./Lazy')`),
+      { enableIfr: false },
+    )
+    expect(errors).toEqual([])
+  })
+})

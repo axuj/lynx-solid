@@ -1,0 +1,187 @@
+# 代码拆分
+
+Lynx Solid 应用里每一个带字面量路径的 `import()` 都会单独产出一个 `.lynx.bundle`。页面本体不再包含它背后的代码，等真正有人需要这个模块时——一次点击、一条路由、某个刚成立的条件——再把这个包下载、解析、执行。
+
+Solid 2 没有 `Suspense`：处于 pending 状态的子树渲染 `<Loading fallback>`，失败则渲染 `<Errored fallback>`。这正好对应 lazy bundle 的三种状态（加载中、就绪、失败），不需要再包一层。
+
+<Go example="code-splitting" defaultFile="src/index.tsx" />
+
+## 基本用法
+
+```tsx
+import { lazy, Loading } from 'solid-js'
+
+const LazyCard = lazy(() => import('./lazy/LazyCard'))
+
+function App() {
+  return (
+    <Loading fallback={<text>loading…</text>}>
+      <LazyCard />
+    </Loading>
+  )
+}
+```
+
+有两件事是必须的：
+
+- **默认导出。** `lazy()` 取的是 `module.default`。只有具名导出的模块要自己转一下：`lazy(() => import('./Card').then(m => ({ default: m.Card })))`。
+- **外层要有 `Loading` 边界。** 没有它，lazy 组件首次渲染时没有任何东西可显示。
+
+`import()` 的路径同时就是这个 bundle 的身份标识。同一个 `lazy()` 组件用两次——或者两次 `lazy()` 指向同一个路径——只会取一次、执行一次：
+
+```tsx
+// 两个都渲染同一个模块，第二个不会再发请求。
+<Loading fallback={<text>loading…</text>}>
+  <LazyCard />
+  <LazyCard title="second copy" />
+</Loading>
+```
+
+## 路由级拆分
+
+按路由拆是最常见的用法：入口包只留壳和首屏，后面的页面等用户真的点进去再取。演示是一个小 HackerNews 客户端，数据来自公开的 HackerWeb API——列表在入口包里，帖子详情和用户页各自一个 bundle。路由是文件：`@tanstack/router-plugin` 从 `src/router/routes` 生成路由树，和 HackerNews 那个例子一样；`lazyRouteComponent` 就是对同一个 Solid `lazy()` 的薄封装，构建要看的仍然只是一次动态 `import()`。
+
+<Go example="code-splitting" entry="src/router/index.tsx" defaultEntryName="router" defaultFile="src/router/routes/item.$id.tsx" />
+
+```tsx
+// src/router/routes/item.$id.tsx
+export const Route = createFileRoute('/item/$id')({
+  component: lazyRouteComponent(() => import('../../hn/pages/item-route')),
+  pendingComponent: () => <Spinner label="loading thread bundle…" />,
+})
+```
+
+router 插件只开了生成路由树那一半；CodeSplitter 那半会把路由文件改写成 re-export 的薄壳。
+
+`lazyRouteComponent` 的第二个参数是导出名——页面是默认导出时省略。router 在渲染 match 之前会先 `await` 组件的 `preload()`，所以路由组件只有在包就绪后才渲染，不需要再套 `<Loading>`；等待期间显示什么由 router 自己的 `pendingComponent` 决定。
+
+router 以下和普通 `import()` 完全一样：页面和只有它 import 的东西（这里是评论树）变成一个 `.lynx.bundle`，第一次导航时取，之后复用。CSS 跟着 import 它的那个模块走；这个示例的 `hn.css` 只在入口 import 了一次，所以懒加载包里只有 JS。
+
+两点要注意：
+
+- **router 本身在入口包里。** `@tanstack/solid-router` 不算小；拆页面省的是页面代码，不是 router。入口也不会因此免费变小：每多一个 chunk 边界，webpack 的模块合并（`optimization.concatenateModules`）就在那条边界上断开，这笔开销由入口、由首屏来付。这个示例实测：把 item 和 user 两个页面拆出去，入口大了约 21 KB（gzip 9.4 KB），而两个 chunk 本身才 12 KB（gzip 5.5 KB）。要拆就拆“搬走的代码明显大于这笔开销”的页面；只剩两三条小路由时，这是亏的。这笔开销主要落在第一条边界上。之后每多一条路由，入口只增加约 0.5 KB（gzip 约 0.1 KB）。拆出去的页面代码在进入该页面时才下载；chunk 本身另有清单和共享模块的开销，把全部页面走一遍的总下载量会比不拆大。
+- **不要拆落地的那条路由。** 真机上每个 lazy bundle 都是首屏之前多出来的一次请求。拆导航背后的页面，把首屏（以及它渲染进去的壳）留在入口包里。
+
+上面的演示还带着 Lynx 侧的 router 配置：memory history（Lynx 没有 History API）、`isServer: false`、一套不构造 `URLSearchParams` 的 search codec，以及 `scrollTo` / `self` 两个空实现——router 每次导航都会调裸的 `scrollTo`，并用 `self` 给自己打 devtools 标记，这两个 Lynx 都没有。
+
+## 构建产物
+
+对 `import('./lazy/LazyCard')`，Lynx 构建会产出：
+
+```
+dist/lazy-bundle/src_lazy_LazyCard.tsx.<hash>.bundle
+```
+
+这一个文件就是整个 chunk —— 下面那些分区都在它里面，按名字取（`background`、`main-thread`、`CSS`）。发布产物只有 `.bundle`；分区级的中间文件是开发期的东西，不进产物：dev server 从 `dist-dev/lazy-bundle/<name>/` 取 `background.js` 和 `main-thread.js`，构建的临时副本（外加编译好的模板数据 `tasm.json`）在 `dist-dev/.rspeedy/lazy-bundle/<name>/` 下。
+
+运行时取的是 `.bundle`。它和页面包一样带完整的分区：
+
+- **background** —— Solid 组件、它的信号和事件处理函数。
+- **main-thread** —— 编译后的 skeleton，以及模块里所有 `'main thread'` worklet。构建会为动态 `import()` 同时镜像一份主线程依赖图，因此 lazy 组件里的 worklet 会在包准备阶段注册，和入口图里的 worklet 一样。
+- **CSS** —— 模块（以及只有它引用的依赖）导入的样式，包加载时被采用。
+
+页面包会把每个 async chunk 记进 `lynx_aci`；`lynx.loadLazyBundle`（chunk-loading 运行时用来解析 `import()` 的钩子）由 `@lynx-solid/runtime` 安装。
+
+## 引擎要求
+
+懒加载需要 **Lynx SDK 3.9 及以上**：`lynx.loadLazyBundle` 建立在 `lynx.fetchBundle` 之上，更老的引擎没有这个 API。没有老路径兜底：低于 3.9 的设备会拿到一条明确的加载失败。
+
+```ts
+// rsbuild.config.ts
+pluginSolidLynx({ engineVersion: '3.9' })
+```
+
+`engineVersion` 声明的是 bundle 所需的**最低**引擎版本（设置后原样写进模板头部的 `targetSdkVersion` 和 runtime banner 的 `lynx.targetSdkVersion`），不是"你正在跑的版本"。声明更低的版本也能构建（应用其余部分照常），但构建会警告：那些设备上 `import()` 会失败。
+
+这套工具链通过 `@lynx-js/template-webpack-plugin` 锁定了 `@lynx-js/tasm@0.0.49`，这个编码器只接受到 `3.9`，所以今天就写 `'3.9'`。声明更高的值会让构建直接失败，报 `current compiler only support lynx version [1.0, 3.9]`。更新的编码器已经放开了上限（`0.0.51` 起支持 `4.2`），等模板插件跟上之后，写更高的版本不需要改这边任何代码。
+
+### 平台说明
+
+- **真机**：FetchBundle 已在 LynxExplorer 4.2.0 上验证，PrimJS 和 V8 都通过。V8 下，基于 SDK 4.0 的 Explorer 会在 `LazyBundleLoader::InsertTemplateBundle` 处原生崩溃（`v8::HandleScope::CreateHandle`：`Cannot create a handle without a HandleScope`），任何 lazy bundle 都中——ReactLynx 官方示例同样崩。开 V8 时请用 SDK 4.2 及以上。
+- **V8 是 DevTool 开关，不是构建选项**：在 DevTool 开关页打开「V8 引擎」并重启应用即可，bundle 侧不需要任何 V8 相关配置。
+- **真机上 lazy chunk 的 URL 必须是绝对地址**：引擎不会解析 `/lazy-bundle/x.bundle` 这种裸根路径，相对 publicPath 会让 `Loading` 一直停在 fallback 且不报错。保留插件推导出的 `dev.assetPrefix`，静态部署时显式设 `output.assetPrefix`。
+- **docs 构建**：`prepare-examples` 会把站点的绝对 origin 烘进真机那条 arm（CI 用 `DOCS_ORIGIN`，本地用 `LYNX_DEV_HOST`），二维码背后的 bundle 才能取到自己的 chunk。没有 origin 时它会警告并保留默认的 `/`——那种地址只有从设备自己的根目录提供服务时才有效。
+- **web 预览**：web-core 按 bundle 的 publicPath 解析 lazy chunk，所以 bundle 得从 publicPath 指向的位置提供。dev server 会自动处理；docs / 静态部署放在 `/examples/<name>/dist/` 时，web 产物要按这个前缀构建（本仓库的 `prepare-examples` 会传 `LYNX_WEB_ASSET_PREFIX`）。自己托管 web bundle 时，把 `environments.web.output.assetPrefix` 设成它的目录。
+
+## 按需加载
+
+lazy 组件不必出现在首屏。把它挂在"该下载"的那个条件下面就行：
+
+```tsx
+const [open, setOpen] = createSignal(false)
+
+<view bindtap={() => setOpen(true)}>
+  <text>show panel</text>
+</view>
+
+<Show when={open()}>
+  <Loading fallback={<text>loading panel…</text>}>
+    <LazyPanel />
+  </Loading>
+</Show>
+```
+
+`import()` 在 `Show` 第一次渲染子节点时才开始，而不是在模块里声明 `lazy()` 的时候。模块顶层声明一个 `lazy()` 没有任何代价。
+
+## 错误处理
+
+下载失败、解析失败、模块执行时抛错，都会让 `lazy()` 的 promise reject。主线程那一半装不上也一样：`main-thread` 段求值抛错、拿回来的不是 chunk、或者模块工厂执行时抛错。后台是在 `callLepusMethod` 的回调里读到主线程返回的状态才 resolve 的，所以这类失败不会变成"组件渲染出来、模板却没注册"的空白页——那会以 `INSTANTIATE: unknown template` 在后面某处炸掉，离原因很远。web 宿主是例外：它的 `fetchBundle` 是异步 RPC，主线程在回调返回时还没跑完，那一半的失败仍然只有一条 `console.error`。
+
+`<Errored fallback>` 负责渲染兜底，并给你一个 `reset` 回调重新渲染这个边界：
+
+```tsx
+<Errored
+  fallback={(err, reset) => (
+    <view>
+      <text>卡片加载失败：{String(err())}</text>
+      <view bindtap={reset}>
+        <text>重试</text>
+      </view>
+    </view>
+  )}
+>
+  <Loading fallback={<text>loading…</text>}>
+    <LazyCard />
+  </Loading>
+</Errored>
+```
+
+`Errored` 捕获的是渲染子节点时抛出的错误，所以包加载完之后组件自己出错也能兜住。`ErrorBoundary`（只有 `fallback`、没有 reset）同样可以用；需要"重试"语义时推荐 `Errored`。
+
+`reset` 只是重新渲染这个边界，**不会**重新下载加载失败的包：chunk-loading 运行时按 chunk id 缓存那次加载的 promise，reject 之后也不清，第二次拿到的还是同一个 rejection。包本身加载失败只能靠刷新页面恢复。`reset` 真正有用的是「包已经加载成功、组件自己抛错」这种情况。
+
+## CSS
+
+每个 lazy bundle 都有自己的 CSS 分区，装着它的模块导入的样式，在包加载时被采用。这带来两个约束：
+
+- lazy 组件里的类名要和入口包里的类名一样注意区分。样式一旦被采用，它的选择器就是全局的——lazy 模块里的 `.card` 和页面里的 `.card` 一样会打架。
+- 不要依赖"lazy 组件加载前它的样式已存在"。首帧就必须正确的部分（fallback、占位）放在页面自己的 CSS 里。
+
+## 同步模式
+
+`import()` 支持一个 `mode` 属性，构建会把它记进 `lynx_acm`：
+
+```tsx
+const Critical = lazy(() => import('./Critical', { with: { mode: 'sync' } }))
+```
+
+`mode: 'sync'` 表示首屏要等这个包就绪，这也是"拆出去但要用在首屏"的做法。它依赖 `lynx.fetchBundle`，所以同样需要 SDK 3.9+。同一个路径的每一处 `import()` 的 mode 必须一致——不一致时构建直接失败。
+
+sync 模式**只在真机上有效**：阻塞首屏靠的是原生 `fetchBundle` 句柄的 `wait()`。web 宿主上的 `fetchBundle` 是一次返回 Promise 的 RPC，所以 web 上 `mode: 'sync'` 会直接 reject 并说明原因——web 请用默认的 async 模式配 `<Loading>`。
+
+## 和 ReactLynx 的差异
+
+运行时的契约（包结构、`lynx.loadLazyBundle`、主线程准备方法）是同一套；面向组件的 API 是 Solid 的：
+
+- `lazy()` + `<Loading fallback>`，而不是 `lazy()` + `<Suspense fallback>`。
+- 失败通过显式边界（`<Errored>`）表达，不是一个被抛出的 promise 落到 error boundary。
+- `Loading` 在子树 resolve 之前渲染 `fallback`，之后换成 children。没有并发、可中断的渲染，所以 resolve 之后是一次提交。
+- Solid 2 移除了 `Suspense`；旧示例里的 `<Suspense>` 改成 `<Loading>` 即可。
+
+## 限制
+
+- 代码拆分覆盖的是应用内部的 `import()`。只负责"生产 lazy bundle"的独立工程（ReactLynx 的 `experimental_isLazyBundle`）暂不支持——请在渲染该组件的应用内拆分。
+- 非组件模块的动态 import 走同样的执行路径，但 `lazy()` 需要上面说的 `{ default }` 形状。
+- 主线程镜像只认字面量路径。像 ``import(`./lazy/${name}`)`` 这种计算出来的 specifier 照样能拆分、background 段也照样产出，但这个 chunk 根本没有 `main-thread` 段——没有 `registerSkeleton`，也没有 worklet——所以组件渲染不出来：引擎手上没有它的模板。请始终用字符串字面量。
+- 没有构建期的预加载提示：第一次使用就是请求。想提前预热，可以把它的组件挂在已经在屏上的 `<Loading>` 子树里渲染，或者（仅真机）用 `mode: 'sync'` 导入。
+- [`enableMtIfr`](/zh/guide/mt-ifr) 下不支持任何动态 import —— `lazy()` 和普通的 `import()` 都不行，构建期直接拒绝。那个模式在主线程上用 solid-js 的一次性 server 构建渲染首屏：`lazy()` 只要组件被渲染就抛 `no asset manifest is set`，而 `Loading` 不接这个错，整个主线程首屏渲染会被放弃；普通 `import()` 则会走主线程那个永远不 resolve 的加载分支。检查跑在每个应用模块的主线程编译产物上——`__BACKGROUND__` / `__JS__` 分支已经被折掉，所以只有后台会执行的 import 不受影响——因此「首屏到不到得了」不改变结果。

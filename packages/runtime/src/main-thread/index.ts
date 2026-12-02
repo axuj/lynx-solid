@@ -26,6 +26,7 @@ import {
   resetMainThreadState,
   setPageUniqueId,
 } from './element-registry'
+import { installPrepareLazyBundleMTS } from './lazy-bundle'
 import { applyOps } from './ops-apply'
 import { runOnBackground } from './run-on-background-mt'
 import { registerSkeleton } from './skeleton-registry'
@@ -50,6 +51,10 @@ globalThis.SystemInfo = (typeof lynx !== 'undefined'
 // (https://github.com/Huxpro/vue-lynx, Apache-2.0) registers it for the
 // identical reason.
 globalThis.runOnBackground = runOnBackground
+
+// FetchBundle lazy-bundle prepare target (called by the background after it
+// evaluates a lazy bundle's background section).
+installPrepareLazyBundleMTS()
 
 globalThis.processData = function (data: unknown, _processorName?: string): unknown {
   return data ?? {}

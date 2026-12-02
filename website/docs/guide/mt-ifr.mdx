@@ -358,6 +358,24 @@ every IFR app needs it; the trap is that a missing fill only fails on device, be
 Worklet code counts as app code too: a worklet that reads `queueMicrotask`/`self` bare on a **non-IFR** MT dies there,
 and that is by design — the runtime installs nothing for it.
 
+### Not supported: dynamic imports
+
+`lazy()` and a plain `import()` are **rejected at build time** when `enableMtIfr` is on. Both fail on the MT, and both
+fail quietly enough to look like a working page:
+
+- `lazy()` comes from solid's one-shot server build. It throws `lazy() called … but no asset manifest is set` as soon
+  as the component renders — that context is only installed by `renderToStream` / `renderToString`. `Loading` catches
+  only `NotReadyError`, so the error escapes `renderPage`, the whole first screen is abandoned, and the background
+  repaints everything: the page looks normal and the IFR was wasted.
+- A plain `import()` reaches the main thread's loader arm, which never settles — the `await` never resumes.
+
+The check runs on each app module's main-thread compile, after `__BACKGROUND__` / `__JS__` branches are folded away, so
+an import only the background can run is fine. Modules that never reach the loader (the shared layer, this runtime's
+own tree, the bootstrap, and staged solid builds) are not scanned: a dynamic import there still builds and then hangs
+on the MT.
+
+Splitting a non-IFR build is unaffected — see [Code Splitting](/guide/code-splitting).
+
 ## If you still want to try
 
 Configuration:

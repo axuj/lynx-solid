@@ -1,0 +1,21 @@
+{
+  "extends": "../../config/tsconfig/base.json",
+  "compilerOptions": {
+    "jsx": "preserve",
+    "jsxImportSource": "@lynx-solid/runtime",
+    "lib": ["ES2022", "DOM"],
+    // See examples/counter/tsconfig.json: clearing the base src aliases keeps
+    // the rspack-side runtime singleton in one tree.
+    "paths": {},
+    "types": ["vite/client"],
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "allowSyntheticDefaultImports": true,
+    "esModuleInterop": true
+  },
+  "include": [
+    "src",
+    "../../packages/runtime/src/internal/globals.d.ts",
+    "../../packages/runtime/src/internal/papi.d.ts"
+  ]
+}

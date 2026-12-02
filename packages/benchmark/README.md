@@ -35,6 +35,10 @@ Related scripts (see `package.json`): `run.mjs` (cross-framework, Lynx for Web),
 (example sweeps), `sweep-rows.mjs` (row-count sweep — where IFR stops winning), `report*.mjs` (reports), `rep-window.mjs`
 + `rep-window.selftest.mjs` (per-rep verdict, unit-tested without a device — `nub run -F @lynx-solid/benchmark selftest`).
 
+`sweep-device.mjs --tour` (aka `nub run verify:examples`) also replays `harness/sweep-tours.mjs`: one scripted
+tap/scroll per entry after the first screen, and every step must change the frame. It covers the input → framework
+→ render path and asserts only that the frame changed.
+
 ## 2. Manual device driving
 
 The three tools, and what each is for — don't use one for everything:

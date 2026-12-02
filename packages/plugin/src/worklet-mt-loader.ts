@@ -27,7 +27,7 @@ import type { LoaderContext } from '@rspack/core'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { transformReactLynxSync } from '@lynx-js/react/transform'
-import { compileDomModuleCached, extractLocalImports, extractSharedImports, extractWorkletCalls } from '@lynx-solid/compiler'
+import { compileDomModuleCached, extractDynamicImportExpressions, extractLocalImports, extractSharedImports, extractWorkletCalls, hasDynamicImport } from '@lynx-solid/compiler'
 
 export interface WorkletLoaderMTOptions {
   srcRoot?: string
@@ -184,6 +184,28 @@ function rewriteRuntimeSpecifier(output: string, enableIfr: boolean): string {
   )
 }
 
+/**
+ * Keep the MT layer's async dependency graph in sync with the background's.
+ *
+ * A component body is dropped here (only `registerSkeleton` / worklet
+ * registrations survive), so `lazy(() => import('./Card'))` would otherwise
+ * create a lazy bundle with a background section but no main-thread section.
+ * The expressions are re-emitted in a function that is never called: rspack
+ * records the dependency and builds the MT async chunk, while the main thread
+ * never starts a fetch at module-evaluation time.
+ */
+function lazyGraphOnlyImports(source: string): string {
+  const expressions = extractDynamicImportExpressions(source)
+  if (expressions.length === 0)
+    return ''
+  return [
+    'function __lynxSolidLazyGraphOnly__() {',
+    ...expressions.map(expression => `  void ${expression};`),
+    '}',
+    'void __lynxSolidLazyGraphOnly__;',
+  ].join('\n')
+}
+
 async function transformModule(
   ctx: LoaderContext<WorkletLoaderMTOptions>,
   source: string,
@@ -275,6 +297,37 @@ async function transformModule(
     // The import-shell path keeps the background values: its bodies never
     // execute.
     const compiled = doCompile('main-thread')
+
+    // No dynamic import can work on this thread, so refuse the whole class
+    // instead of shipping a bundle that fails at runtime.
+    //
+    // Two separate failures, both on the MT:
+    //   - `lazy()` from solid-js's one-shot server build throws `lazy() called
+    //     … but no asset manifest is set` when the component renders (that
+    //     context only `renderToStream`/`renderToString` installs). `Loading`
+    //     catches only `NotReadyError`, so the plain Error escapes
+    //     `runIfrMount`, which abandons the entire IFR first screen.
+    //   - a plain `import()` reaches `lynx.loadLazyBundle`'s MT arm, which
+    //     returns a never-settling promise: the `await` never resumes.
+    //
+    // Scan the compiled output, not the source: `doCompile('main-thread')`
+    // folds `__BACKGROUND__` / `__JS__` branches away, so an import only the
+    // background ever runs is dead code here and must not fail the build. A
+    // `__MAIN_THREAD__`-guarded or unguarded one survives and is rejected.
+    //
+    // Known gap: modules that never reach this loader — the shared layer
+    // (`solid:shared-*`), the IFR runtime tree, bootstrap, staged solid builds
+    // — are not scanned. A dynamic import there still builds and then hangs on
+    // the MT.
+    if (hasDynamicImport(compiled.code)) {
+      ctx.emitError(new Error(
+        `[lynx-solid] dynamic import() is not supported with enableMtIfr: ${ctx.resourcePath}\n`
+        + 'The main thread renders the first screen with solid-js\'s one-shot server build, where '
+        + 'lazy() throws (no asset manifest) and the whole IFR render is abandoned; a plain '
+        + 'import() there never resolves. Turn enableMtIfr off for this build.',
+      ))
+    }
+
     const sharedImports = extractSharedImports(source)
     const regs = [...emitSkeletonRegistrations(compiled)]
     const worklets = workletRegistrations(compiled, sharedImports)
@@ -282,6 +335,15 @@ async function transformModule(
       regs.push(worklets)
     const body = [sharedImports, compiled.code, ...regs].filter(Boolean).join('\n')
     return body.endsWith('\n') ? body : `${body}\n`
+  }
+
+  const lazyGraph = lazyGraphOnlyImports(source)
+  const withLazyGraph = (output: string): string => {
+    if (!lazyGraph)
+      return output
+    return output.endsWith('\n')
+      ? `${output}${lazyGraph}\n`
+      : `${output}\n${lazyGraph}\n`
   }
 
   if (underSrc) {
@@ -296,7 +358,7 @@ async function transformModule(
       // level and execute intact.
       const safe = await localImportsFiltered(source, resolveImport, includeWorkletPackages)
       const allImports = [sharedImports, safe].filter(Boolean).join('\n')
-      return allImports.endsWith('\n') ? allImports : `${allImports}\n`
+      return withLazyGraph(allImports.endsWith('\n') ? allImports : `${allImports}\n`)
     }
     const imports = await localImportsFiltered(source, resolveImport, includeWorkletPackages)
     const allImports = [sharedImports, imports].filter(Boolean).join('\n')
@@ -304,14 +366,17 @@ async function transformModule(
     const worklets = workletRegistrations(compiled, sharedImports)
     if (worklets)
       regs.push(worklets)
-    return `${allImports}\n${regs.join('\n')}\n`
+    return withLazyGraph(`${allImports}\n${regs.join('\n')}\n`)
   }
 
   if (!source.includes('main-thread') && !source.includes('main thread')) {
     const sharedImports = extractSharedImports(source)
-    if (sharedImports)
-      return `${sharedImports}\n${await localImportsFiltered(source, resolveImport, includeWorkletPackages)}\n`
-    return localImportsFiltered(source, resolveImport, includeWorkletPackages)
+    if (sharedImports) {
+      return withLazyGraph(
+        `${sharedImports}\n${await localImportsFiltered(source, resolveImport, includeWorkletPackages)}\n`,
+      )
+    }
+    return withLazyGraph(await localImportsFiltered(source, resolveImport, includeWorkletPackages))
   }
 
   const sharedImports = extractSharedImports(source)
@@ -319,12 +384,14 @@ async function transformModule(
   if (compiled.templates.length === 0 && compiled.worklets.length === 0 && !sharedImports) {
     const safe = await localImportsFiltered(source, resolveImport, includeWorkletPackages)
     const allImports = [sharedImports, safe].filter(Boolean).join('\n')
-    return allImports.endsWith('\n') ? allImports : `${allImports}\n`
+    return withLazyGraph(allImports.endsWith('\n') ? allImports : `${allImports}\n`)
   }
   const regs = [...emitSkeletonRegistrations(compiled)]
   const worklets = workletRegistrations(compiled, sharedImports)
   if (worklets)
     regs.push(worklets)
   const tailImports = await localImportsFiltered(source, resolveImport, includeWorkletPackages)
-  return `${[sharedImports, tailImports].filter(Boolean).join('\n')}\n${regs.join('\n')}\n`
+  return withLazyGraph(
+    `${[sharedImports, tailImports].filter(Boolean).join('\n')}\n${regs.join('\n')}\n`,
+  )
 }

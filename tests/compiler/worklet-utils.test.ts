@@ -14,8 +14,10 @@
 
 import { describe, expect, it } from 'vitest'
 import {
+  extractDynamicImportExpressions,
   extractImportSpecifiers,
   extractSharedImports,
+  hasDynamicImport,
   stripSharedImportAttributes,
 } from '../../packages/compiler/src/worklet-utils'
 
@@ -168,5 +170,55 @@ describe('extractImportSpecifiers (AST edge reader)', () => {
       + `import { a } from './real'\n`,
     )
     expect(out).toEqual(['./real'])
+  })
+})
+
+describe('extractDynamicImportExpressions (MT lazy graph)', () => {
+  it('keeps string-literal dynamic imports and their magic comments', () => {
+    const out = extractDynamicImportExpressions(
+      `const A = lazy(() => import('./Lazy'))\n`
+      + `const B = lazy(() => import(/* webpackChunkName: "panel" */ './Panel'))\n`,
+    )
+    expect(out).toEqual([
+      `import('./Lazy')`,
+      `import(/* webpackChunkName: "panel" */ './Panel')`,
+    ])
+  })
+
+  it('ignores static imports, non-literal imports, and import-like text', () => {
+    const out = extractDynamicImportExpressions(
+      `import { x } from './x'\n`
+      + `const a = import('./real')\n`
+      + `const b = import(someVariable)\n`
+      + `const c = "import('./in-string')"\n`
+      + `// import('./in-comment')\n`,
+    )
+    expect(out).toEqual([`import('./real')`])
+  })
+
+  it('returns nothing for modules without dynamic imports', () => {
+    expect(extractDynamicImportExpressions(`export const x = 1\n`)).toEqual([])
+  })
+})
+
+describe('hasDynamicImport (IFR build gate)', () => {
+  it('sees computed specifiers too, which the mirror above ignores', () => {
+    expect(hasDynamicImport(`const a = import('./x')\n`)).toBe(true)
+    expect(hasDynamicImport(`const b = import(\`./lazy/\${name}\`)\n`)).toBe(true)
+    expect(hasDynamicImport(`const c = import(someVariable)\n`)).toBe(true)
+  })
+
+  it('ignores static imports and import-like text', () => {
+    expect(hasDynamicImport(`import { x } from './x'\n`)).toBe(false)
+    expect(hasDynamicImport(`const c = "import('./in-string')"\n`)).toBe(false)
+    expect(hasDynamicImport(`// import('./in-comment')\n`)).toBe(false)
+  })
+
+  it('ignores import.meta and type-position import types', () => {
+    // Both contain `import(` -looking text in some form, and both would be
+    // false positives that reject an otherwise buildable IFR project.
+    expect(hasDynamicImport(`const u = import.meta.url\n`)).toBe(false)
+    expect(hasDynamicImport(`type T = import('./x').T\n`)).toBe(false)
+    expect(hasDynamicImport(`let v: typeof import('./x')\n`)).toBe(false)
   })
 })

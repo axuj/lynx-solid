@@ -55,6 +55,26 @@ const PRE_GZIP_LYNX_BUNDLES = Boolean(process.env.PRE_GZIP_LYNX_BUNDLES)
 // Rebuild every arm, ignoring mtimes — the escape hatch for "I want it fresh".
 const FORCE_REBUILD = process.argv.includes('--force') || Boolean(process.env.PREPARE_EXAMPLES_FORCE)
 
+// The site may be served from a subpath (GitHub Pages). The web preview loads
+// an example's bundle from `<base>examples/<name>/dist/`, so a lazy chunk URL
+// has to be rooted there — the bundle's publicPath is baked in at build time.
+const DOCS_BASE = process.env.DOCS_BASE ?? '/'
+function webAssetPrefixFor(example) {
+  return `${DOCS_BASE.replace(/\/+$/, '')}/examples/${example}/dist/`
+}
+
+// Absolute origin the docs site is served from. The *native* arm cannot use the
+// rooted prefix above: the engine does not resolve `/examples/…`, so a device
+// that scanned the docs QR would fetch `/lazy-bundle/…` and get nothing. CI
+// passes the Pages origin; a local run derives it from `LYNX_DEV_HOST` (the same
+// knob the example dev server uses) and the docs dev port.
+const DOCS_DEV_PORT = 3100
+const DOCS_ORIGIN = process.env.DOCS_ORIGIN
+  ?? (process.env.LYNX_DEV_HOST ? `http://${process.env.LYNX_DEV_HOST}:${DOCS_DEV_PORT}` : '')
+function nativeAssetPrefixFor(example) {
+  return `${DOCS_ORIGIN.replace(/\/+$/, '')}${webAssetPrefixFor(example)}`
+}
+
 // File extensions to skip (binary assets in src/)
 const BINARY_EXTENSIONS = new Set([
   '.png',
@@ -87,10 +107,12 @@ const BINARY_EXTENSIONS = new Set([
   '.tif',
 ])
 
-// Directories to skip. The native apps under `apps/` are not scanned at all —
-// they have no `web.bundle` to embed and build their own desktop/Android
-// artefacts, so the docs must not try.
-const SKIP_DIRS = new Set(['node_modules', 'dist', 'dist-ifr', '.cache', '.git', '.data', '.lynx', '.rspeedy', '.rslib'])
+// Directories to skip. The native apps under `apps/` build their own
+// desktop/Android artefacts and have no `web.bundle` to embed. `.lynx-solid`
+// (MT-IFR staging of solid's one-shot build + signals) and `.tanstack`
+// (router-plugin scratch) are build output; neither belongs in the published
+// copy or the rebuild stamps.
+const SKIP_DIRS = new Set(['node_modules', 'dist', 'dist-dev', 'dist-ifr', '.cache', '.git', '.data', '.lynx', '.rspeedy', '.rslib', '.lynx-solid', '.tanstack'])
 
 // Examples the MT-IFR guide embeds with the IFR arm on. Their configs read
 // `LYNX_MT_IFR` (the switch and the output dir both follow it), so the second
@@ -456,6 +478,31 @@ function findDevFormEvidence(distDir) {
   return hits
 }
 
+/**
+ * Web bundles that do not carry the docs publicPath.
+ *
+ * Only arms with lazy chunks are checked: without a dynamic import there is
+ * nothing for the prefix to resolve, and rspack may omit `p` entirely. A plain
+ * `rsbuild build` (no `LYNX_WEB_ASSET_PREFIX`) produces exactly the bad shape —
+ * lazy chunks plus a rooted publicPath — so this reads the artefact's
+ * provenance instead of inferring it from file times.
+ */
+function missingWebPrefix(distDir, prefix) {
+  if (!prefix || !fs.existsSync(path.join(distDir, 'lazy-bundle')))
+    return []
+  const hits = []
+  for (const name of fs.readdirSync(distDir)) {
+    if (!name.endsWith('.web.bundle'))
+      continue
+    try {
+      if (!fs.readFileSync(path.join(distDir, name)).includes(prefix))
+        hits.push(name)
+    }
+    catch {}
+  }
+  return hits
+}
+
 /** Source files that never affect bundles (avoid stale-warning noise). */
 function isNonBuildInput(name) {
   return name.endsWith('.md') || /^preview-image\./.test(name)
@@ -497,14 +544,15 @@ function libDistMtime() {
 /**
  * Decide which example arms need a build.
  *
- * An arm is rebuilt when it is missing, when it carries dev-form output, or when
- * the inputs it was last built from (the example's sources, the lockfile, and
- * the library packages it inlines) no longer match. `--force` rebuilds
- * everything.
+ * An arm is rebuilt when it is missing, when it carries dev-form output, when
+ * its web bundle lacks the docs publicPath, or when the inputs it was last built
+ * from (the example's sources, the lockfile, and the library packages it
+ * inlines) no longer match. `--force` rebuilds everything.
  */
 function planBuilds(examples, stamps) {
   const libM = libDistMtime()
   const todo = []
+  let adopted = false
   for (const example of examples) {
     const exampleDir = path.join(EXAMPLES_SRC, example)
     const sig = Math.max(
@@ -518,6 +566,19 @@ function planBuilds(examples, stamps) {
     ]
     for (const arm of arms) {
       const outDir = path.join(exampleDir, arm.dir)
+      // The web arm of an example that splits code needs the docs path baked
+      // into its publicPath, so the base (and the origin the native arm bakes)
+      // are inputs the arm was built from. They go in the stamp, NOT in the
+      // key: with a per-base key, root → subpath → root leaves both keys
+      // holding the same `sig` (a rebuild never changes it — `dist` is not a
+      // build input), so the third run skips and publishes the subpath build.
+      const env = { ...arm.env, LYNX_WEB_ASSET_PREFIX: webAssetPrefixFor(example) }
+      // Native arms get the absolute equivalent, so a docs-hosted bundle's lazy
+      // chunks resolve. Absent an origin (local run without LYNX_DEV_HOST) the
+      // arm keeps the default `/`; the build loop warns if it ends up with lazy
+      // chunks that cannot be fetched.
+      if (DOCS_ORIGIN)
+        env.LYNX_ASSET_PREFIX = nativeAssetPrefixFor(example)
       const key = `${example}/${arm.dir}`
       let reason = null
       if (FORCE_REBUILD) {
@@ -529,14 +590,31 @@ function planBuilds(examples, stamps) {
       else if (findDevFormEvidence(outDir).length > 0) {
         reason = 'dev-form output'
       }
-      else if (stamps[key] !== sig) {
-        reason = 'build inputs changed'
+      else if (missingWebPrefix(outDir, env.LYNX_WEB_ASSET_PREFIX).length > 0) {
+        reason = 'web publicPath not baked for docs'
       }
-      if (reason)
-        todo.push({ example, dir: arm.dir, env: arm.env, label: arm.label, reason, key, sig })
+      else if (stamps[key]?.distMtime !== undefined && stamps[key].distMtime !== maxMtime(outDir)) {
+        // Something else wrote the arm after our last build (a manual
+        // `rsbuild build`, usually). Its bundles may still be valid for the
+        // example, but the next check cannot tell — rebuild rather than publish
+        // an artefact this script did not produce.
+        reason = 'dist changed outside the docs build'
+      }
+      else if (stamps[key]?.sig !== sig || stamps[key]?.base !== DOCS_BASE || stamps[key]?.origin !== DOCS_ORIGIN) {
+        reason = stamps[key]?.sig === sig ? 'docs base or origin changed' : 'build inputs changed'
+      }
+      if (reason) {
+        todo.push({ example, dir: arm.dir, env, label: arm.label, reason, key, sig })
+      }
+      else if (stamps[key] && stamps[key].distMtime === undefined) {
+        // Stamp written before distMtime existed: adopt the arm as-is instead of
+        // rebuilding every example on the first run after the upgrade.
+        stamps[key].distMtime = maxMtime(outDir)
+        adopted = true
+      }
     }
   }
-  return todo
+  return { todo, adopted }
 }
 
 // Main
@@ -570,7 +648,9 @@ if (FORCE_REBUILD || stamps.lib !== libSig) {
 
 // Plan BEFORE touching the destination: a failed build then still leaves the
 // previous docs/public/examples intact for dev/preview.
-const builds = planBuilds(examples, stamps)
+const { todo: builds, adopted } = planBuilds(examples, stamps)
+if (adopted)
+  saveStamps(stamps)
 
 for (const { example, dir, env, label, reason, key, sig } of builds) {
   const outDir = path.join(EXAMPLES_SRC, example, dir)
@@ -585,8 +665,15 @@ for (const { example, dir, env, label, reason, key, sig } of builds) {
       stdio: 'inherit',
       env: { ...process.env, ...env },
     })
-    stamps[key] = sig
+    stamps[key] = { sig, base: DOCS_BASE, origin: DOCS_ORIGIN, distMtime: maxMtime(outDir) }
     saveStamps(stamps)
+    if (!DOCS_ORIGIN && fs.existsSync(path.join(outDir, 'lazy-bundle'))) {
+      console.warn(
+        `  ⚠ ${example}${label} emits lazy chunks but no docs origin is set: its native bundle's`
+        + ' chunk URLs stay rooted (`/lazy-bundle/…`), which the engine cannot fetch.'
+        + ' Set DOCS_ORIGIN (or LYNX_DEV_HOST) when building for a device.',
+      )
+    }
   }
   catch (err) {
     console.error(`  ⚠ Failed to build ${example}${label}:`, err.message)

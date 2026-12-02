@@ -19,7 +19,18 @@
 // re-syncs stay clean diffs.
 /* eslint-disable no-cond-assign */
 
+import { createRequire } from 'node:module'
 import { parse } from '@babel/parser'
+
+// @babel/traverse 7 is CommonJS compiled from ESM, so Node's ESM loader hands a
+// default import the whole `module.exports` and the visitor sits on its
+// `.default` (babel/babel#13855, where Babel recommends this unwrap for native
+// ESM). Go through the CJS entry instead: the value then matches the declared
+// default type without an assertion, and `.default` stays correct if the
+// toolchain moves to the ESM-only Babel 8 (`require()` of it returns the module
+// namespace object).
+const traverse: typeof import('@babel/traverse').default
+  = createRequire(import.meta.url)('@babel/traverse').default
 
 /**
  * Resolve a specifier to an absolute path. Returns `null` when the
@@ -119,11 +130,15 @@ export function isWorkletPackage(
  * compiles also parses here; a syntax error throws with Babel's frame —
  * the fork compiler would reject the same file one pass later anyway.
  */
-function parseModule(source: string): import('@babel/types').Program {
+function parseFile(source: string): import('@babel/types').File {
   return parse(source, {
     sourceType: 'module',
     plugins: ['typescript', 'jsx', 'importAttributes'],
-  }).program
+  })
+}
+
+function parseModule(source: string): import('@babel/types').Program {
+  return parseFile(source).program
 }
 
 /** An edge node carries a `with { runtime: 'shared' }` clause. */
@@ -184,6 +199,64 @@ export function extractImportSpecifiers(source: string): string[] {
   }
   return [...fromPaths, ...barePaths]
 }
+/**
+ * Raw source text of every string-literal dynamic import in a module.
+ *
+ * The MT layer is built from the entry's static graph: `worklet-mt-loader`
+ * replaces component bodies with registration-only shells, so a
+ * `lazy(() => import('./Card'))` in the dropped body never becomes an async
+ * dependency of the MT layer — and the lazy bundle ends up with a background
+ * section but no main-thread section. Re-emitting these expressions inside a
+ * function that is never called gives rspack the dependency edge it needs to
+ * build the MT async chunk without executing the import on the main thread.
+ *
+ * The raw slice (not a re-print) keeps webpack magic comments such as
+ * `webpackChunkName` intact, so both layers land in the same lazy bundle
+ * group.
+ */
+export function extractDynamicImportExpressions(source: string): string[] {
+  if (!source.includes('import'))
+    return []
+  const file = parseFile(source)
+  const expressions: string[] = []
+  traverse(file, {
+    CallExpression(path) {
+      const { node } = path
+      if (node.callee.type !== 'Import')
+        return
+      const [argument] = node.arguments
+      if (!argument || argument.type !== 'StringLiteral')
+        return
+      if (node.start == null || node.end == null)
+        return
+      expressions.push(source.slice(node.start, node.end))
+    },
+  })
+  return expressions
+}
+
+/**
+ * True if the source contains any `import(...)` call, whatever the specifier.
+ *
+ * `extractDynamicImportExpressions` only keeps string-literal specifiers,
+ * because only those can be re-emitted verbatim into the MT layer. A "this
+ * build cannot contain dynamic imports at all" check has to see the computed
+ * ones too — `import(`./lazy/${name}`)` is exactly as unsupported.
+ */
+export function hasDynamicImport(source: string): boolean {
+  if (!source.includes('import'))
+    return false
+  const file = parseFile(source)
+  let found = false
+  traverse(file, {
+    CallExpression(path) {
+      if (path.node.callee.type === 'Import')
+        found = true
+    },
+  })
+  return found
+}
+
 /**
  * Build the side-effect import block that preserves webpack's MT dependency
  * graph for a processed module.

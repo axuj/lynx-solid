@@ -44,6 +44,7 @@ import { ifrRuntimeAliases, resolveIfrRuntime } from './ifr-alias'
 import {
   CSSConfigPlugin,
   LAYERS,
+  LazyBundleRuntimePlugin,
   MarkMainThreadPlugin,
   PLUGIN_CSS_CONFIG,
   PLUGIN_MARK_MAIN_THREAD,
@@ -311,6 +312,32 @@ export interface SolidLynxPluginOptions {
    * @defaultValue []
    */
   includeWorkletPackages?: ReadonlyArray<string | RegExp>
+  /**
+   * Device Lynx SDK version the app targets. When set, it is written as-is
+   * into the template header (`targetSdkVersion`) and the runtime banner
+   * (`lynx.targetSdkVersion`).
+   *
+   * Lazy bundles need at least `3.9`: `lynx.loadLazyBundle` is built on
+   * `lynx.fetchBundle`, which older engines do not have. Declaring a lower
+   * version still builds the rest of the app, but `import()` will fail on
+   * those devices — the build warns about it.
+   *
+   * The encoder this toolchain pins (`@lynx-js/tasm@0.0.49`, via
+   * `@lynx-js/template-webpack-plugin`) accepts at most `3.9` and fails the
+   * build above it, so write `3.9` today. Nothing is clamped: the declared
+   * value is the one that is written. Newer encoder releases support higher
+   * versions, so this ceiling lifts when the template plugin adopts one.
+   * @defaultValue undefined
+   */
+  engineVersion?: string
+}
+
+/** `3.9` and newer support `lynx.fetchBundle`; older devices do not. */
+function supportsFetchBundle(version: string | undefined): boolean {
+  if (!version)
+    return false
+  const [major = 0, minor = 0] = version.split('.').map(part => Number.parseInt(part, 10) || 0)
+  return major > 3 || (major === 3 && minor >= 9)
 }
 
 interface SkeletonTarget {
@@ -520,6 +547,16 @@ export function pluginSolidLynx(options: SolidLynxPluginOptions = {}): RsbuildPl
         if (!isLynx && !isWeb)
           return
 
+        // Lazy bundles are built on `lynx.fetchBundle` (SDK 3.9+). A lower
+        // declared target still builds — the app may not use `import()` at all
+        // — but the load fails at runtime when it does.
+        if (isLynx && options.engineVersion && !supportsFetchBundle(options.engineVersion)) {
+          console.warn(
+            `[lynx-solid] engineVersion ${options.engineVersion} is below 3.9: lazy()/import() `
+            + 'requires lynx.fetchBundle, so lazy bundles will fail on those devices.',
+          )
+        }
+
         // Compile-time DEV flag for runtime DEV-only diagnostics (the
         // <list> child validation in node-ops mirrors ReactLynx
         // ElementTemplate: throw in DEV, stripped in PROD). Bundled code
@@ -527,8 +564,20 @@ export function pluginSolidLynx(options: SolidLynxPluginOptions = {}): RsbuildPl
         // tests and plugin-less consumers fall back to PROD behavior.
         chain
           .plugin(PLUGIN_DEV_FLAG)
-          .use(DefinePlugin, [{ __DEV__: JSON.stringify(!isProd) }])
+          .use(DefinePlugin, [{
+            __DEV__: JSON.stringify(!isProd),
+          }])
           .end()
+
+        // Do not set `output.library: 'commonjs'` in a normal app build: it
+        // rewrites the main-thread **entry** into `exports.ids = …`, and the
+        // engine evaluates that file as a plain script (`ReferenceError:
+        // exports is not defined`), so every lazy component ends in
+        // `INSTANTIATE: unknown template`. It is only for a standalone
+        // lazy-bundle producer (`experimental_isLazyBundle`). Async chunks get
+        // `exports.ids` / `exports.modules` from ChunkLoadingWebpackPlugin's
+        // `chunkFormat: 'commonjs'`, the shape `lynx.loadScript` hands to the MT
+        // prepare handler.
 
         // Solid JSX: every module goes through the fork dom pipeline
         // (skeleton-loader → compileDomModule) which emits
@@ -887,6 +936,17 @@ export function pluginSolidLynx(options: SolidLynxPluginOptions = {}): RsbuildPl
             .add(isIfrRuntimeModule)
             .end()
             .when(jsType !== undefined, rule => rule.type(jsType!))
+            // These modules are excluded from `worklet-mt-loader`, which is
+            // also where the per-thread macros get folded (`doCompile(
+            // 'main-thread')`). Without this pass they reach the MT with
+            // `__MAIN_THREAD__` / `__JS__` as free identifiers — undefined at
+            // eval, so BOTH arms read false and any `if (isMainThread) …
+            // else if (isJs) … else throw` lands in the throw. (Observed:
+            // `lazy()` under `enableMtIfr` threw `unreachable` before loading
+            // anything.) Same MT-side define map the shared chain uses.
+            .use('mt-macro')
+            .loader(mtMacroPath)
+            .end()
             .uses
             .merge(mainThreadRule.uses.entries() ?? {})
             .end()
@@ -1046,6 +1106,15 @@ export function pluginSolidLynx(options: SolidLynxPluginOptions = {}): RsbuildPl
         chain.entryPoints.clear()
 
         const mainThreadFilenames: string[] = []
+        const mainThreadEntryNames: string[] = []
+
+        // The declared engine version is written unchanged in both places the
+        // host reads it: the template header (`targetSdkVersion`) and the
+        // runtime wrapper's banner (`lynx.targetSdkVersion`). The encoder, not
+        // this plugin, decides whether the value is expressible:
+        // `@lynx-js/tasm` 0.0.49 rejects anything above 3.9 and fails the
+        // build.
+        const targetSdkVersion = options.engineVersion
 
         for (const [entryName, entryPoint] of Object.entries(entries)) {
           const imports: string[] = collectEntryImports(entryPoint)
@@ -1076,6 +1145,7 @@ export function pluginSolidLynx(options: SolidLynxPluginOptions = {}): RsbuildPl
           )
 
           mainThreadFilenames.push(mainThreadName)
+          mainThreadEntryNames.push(mainThreadEntryName)
 
           chain
             .entry(mainThreadEntryName)
@@ -1132,6 +1202,33 @@ export function pluginSolidLynx(options: SolidLynxPluginOptions = {}): RsbuildPl
                 enableCSSInheritance: options.enableCSSInheritance ?? false,
                 customCSSInheritanceList: options.customCSSInheritanceList,
                 chunks: [mainThreadEntryName, entryName],
+                // FetchBundle's lazy bundles are addressed by section:
+                // `lynx.loadScript('background' | 'main-thread' | 'CSS', {
+                // bundleName })` resolves each through the bundle's manifest.
+                // Only with this option does the async template split its
+                // JS/CSS into those named custom sections; without it the
+                // bundle keeps the legacy single-section layout, the host
+                // finds no `background` entry and (on web) requests
+                // `/background` relative to the page origin, which 404s.
+                lazyBundleFetcher: 'FetchBundle',
+                // The web encoder routes a section into `lepusCode` (where
+                // web-core's MT `loadScript('main-thread')` looks) only when it
+                // carries the `JsBytecode` tag. The template plugin defaults that
+                // tag off in dev to keep sections debuggable, so a dev lazy
+                // bundle's `main-thread` lands in `manifest` instead and the MT
+                // prepare silently finds nothing — the component renders blank
+                // with `INSTANTIATE: unknown template`. On web the tag never
+                // triggers encoding (the section stays raw source; see
+                // `routeSections`), it only selects the slot, so force it on.
+                enableSectionBytecode: isWeb || undefined,
+                // The declared engine version travels unchanged in the
+                // template header (`LynxBinaryBaseTemplateReader: App Bundle's
+                // engine version`), and the engine picks runtime behaviour
+                // from it. Whether it is expressible is the encoder's call:
+                // `@lynx-js/tasm` 0.0.49 rejects values above `3.9` ("current
+                // compiler only support lynx version [1.0, 3.9]") instead of
+                // silently lowering them. Newer encoders accept up to `4.2`.
+                ...(targetSdkVersion ? { targetSdkVersion } : {}),
                 filename: templateFilename
                   .replaceAll('[name]', entryName)
                   .replaceAll('[platform]', environment.name),
@@ -1147,6 +1244,14 @@ export function pluginSolidLynx(options: SolidLynxPluginOptions = {}): RsbuildPl
             .use(MarkMainThreadPlugin, [mainThreadFilenames])
             .end()
         }
+
+        // Installs `__lynxSolidInstallLazyChunk` in the MT runtime. Only
+        // emitted when the MT entry actually has async dependencies (a
+        // `lazy()` import); a build without code splitting carries none of it.
+        chain
+          .plugin('lynx:solid-lazy-bundle-runtime')
+          .use(LazyBundleRuntimePlugin, [mainThreadEntryNames])
+          .end()
 
         if (isLynx) {
           // Official removeLightningCSS (as in plugin-react / pluginLynx):
@@ -1202,6 +1307,12 @@ export function pluginSolidLynx(options: SolidLynxPluginOptions = {}): RsbuildPl
             .plugin(PLUGIN_RUNTIME_WRAPPER)
             .use(RuntimeWrapperWebpackPlugin, [
               {
+                // Same value as the template header above: the banner writes
+                // `lynx.targetSdkVersion`, and whatever reads it must see the
+                // version this bundle was actually encoded for. Conditional
+                // spread — an explicit `undefined` would clobber the plugin's
+                // own `'3.2'` default instead of letting it apply.
+                ...(targetSdkVersion ? { targetSdkVersion } : {}),
                 // Wrap all `.js` except `main-thread.js` (and hashed
                 // variants) — the main-thread bundle must run as-is.
                 test: /^(?!.*main-thread(?:\.[A-Fa-f0-9]*)?\.js$).*\.js$/,

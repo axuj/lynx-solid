@@ -1,4 +1,4 @@
-import { createMemo, Loading } from 'solid-js'
+import { createMemo, lazy, Loading } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { resetRegistry } from '../../packages/runtime/src/background/event-registry'
@@ -103,5 +103,35 @@ describe('Loading boundary over async memo (compiled call shape)', () => {
 
     expect(textValues(received)).toContain('post-a,post-b')
     expect(takeOps()).toEqual([])
+  })
+
+  it('renders a lazy component through Loading', async () => {
+    const received = collectOps()
+
+    const LazyText = lazy(async () => ({
+      default: () => Text(() => 'lazy content'),
+    }))
+
+    dispose = render(() => {
+      const pageView = renderer.createElement('view')
+
+      insert(pageView as never, pageView, createComponent(Loading, {
+        get fallback() {
+          return Text(() => 'loading lazy…')
+        },
+        get children() {
+          return createComponent(LazyText, {})
+        },
+      }), null)
+
+      return pageView
+    })
+
+    await flushPromises()
+    expect(textValues(received)).toContain('loading lazy…')
+
+    // The lazy module resolves on a later microtask; give the scheduler room.
+    await flushPromises(10)
+    expect(textValues(received)).toContain('lazy content')
   })
 })

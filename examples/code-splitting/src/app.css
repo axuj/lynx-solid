@@ -1,0 +1,61 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  /* A scroll-view only scrolls with `scroll-y` AND a bounded height: without
+     the height it sizes to its content and the page is clipped instead. */
+  height: 100%;
+  padding: 32px;
+  background-color: #f7f9fc;
+}
+
+.title {
+  font-size: 36px;
+  font-weight: 700;
+  color: #10233f;
+}
+
+.subtitle {
+  margin-top: 6px;
+  font-size: 22px;
+  color: #5a6b82;
+}
+
+.hint {
+  margin-top: 12px;
+  font-size: 22px;
+  color: #7a5c00;
+}
+
+.button {
+  align-self: flex-start;
+  margin-top: 16px;
+  padding: 10px 18px;
+  border-radius: 8px;
+  background-color: #2c4f7c;
+}
+
+.button-label {
+  font-size: 22px;
+  color: #ffffff;
+}
+
+.error {
+  display: flex;
+  flex-direction: column;
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 12px;
+  background-color: #fdecec;
+}
+
+.error-title {
+  font-size: 26px;
+  font-weight: 600;
+  color: #8a1f1f;
+}
+
+.error-body {
+  margin-top: 6px;
+  font-size: 22px;
+  color: #8a1f1f;
+}

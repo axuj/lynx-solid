@@ -12,5 +12,7 @@
 
 import '../internal/queue-microtask-shim'
 import { initBackground } from './entry'
+// Side-effect: installs `lynx.loadLazyBundle` before any user `import()` runs.
+import './lazy-bundle'
 
 initBackground()
