@@ -1,4 +1,5 @@
 import process from 'node:process'
+import { pluginLynxConfig } from '@lynx-js/config-rsbuild-plugin'
 import { pluginSolidLynx } from '@lynx-solid/plugin'
 import { defineConfig } from '@rsbuild/core'
 import { pluginTailwindCSS } from 'rsbuild-plugin-tailwindcss'
@@ -26,9 +27,10 @@ export default defineConfig({
     distPath: { root: ifr ? 'dist-ifr' : 'dist' },
   },
   plugins: [
-    pluginSolidLynx({
+    pluginLynxConfig({
       enableCSSInheritance: true,
-      enableCSSInlineVariables: true,
+    }),
+    pluginSolidLynx({
       enableMtIfr: ifr,
     }),
     pluginTailwindCSS({

@@ -13,6 +13,7 @@
     "solid-js": "catalog:"
   },
   "devDependencies": {
+    "@lynx-js/config-rsbuild-plugin": "catalog:",
     "@lynx-js/rsbuild-plugin": "catalog:",
     "@rsbuild/core": "catalog:",
     "typescript": "catalog:"

@@ -42,7 +42,7 @@ page {
 }
 
 /* Elk .dark palette (vars.css) — applied via a class on the app root;
-   CSS variables cascade to children (enableCSSInlineVariables). */
+   custom properties inherit to children regardless of engine flags. */
 .app-dark {
   --c-primary: #cc7d24;
   --c-primary-active: #b66b0d;

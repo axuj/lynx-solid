@@ -82,23 +82,26 @@ The `ref` callback seam for background elements, re-exported from the template m
 
 the rsbuild plugin. Splits each entry into a background entry (Solid runtime + user code, auto-prepended with the bootstrap that wires the bridge) and a main-thread entry (PAPI bootstrap + worklet runtime + virtual skeleton modules), using bundler layers so both bundles stay separate.
 
+Engine config is not a `pluginSolidLynx` option: it goes through `@lynx-js/config-rsbuild-plugin`, a separate dependency the app installs alongside the Solid plugin.
+
 ```ts
+import { pluginLynxConfig } from '@lynx-js/config-rsbuild-plugin'
 import { pluginSolidLynx } from '@lynx-solid/plugin'
 
 export default defineConfig({
   // …
   plugins: [
-    pluginSolidLynx({
-      // Inject enableCSSInlineVariables into the encoded template so
-      // class-driven CSS var overrides re-cascade on device.
-      enableCSSInlineVariables: true,
-      // Inject enableCSSInheritance so normal inheritable properties
-      // (font-size, color, …) cascade parent → child; custom properties
-      // inherit regardless of this flag.
+    // Engine config lives here — the same channel ReactLynx's newest
+    // examples use. Covers CSS inheritance, inline CSS variables, and every
+    // other key in `@lynx-js/type-config`.
+    pluginLynxConfig({
       enableCSSInheritance: true,
+      enableCSSInlineVariables: true,
+    }),
+    pluginSolidLynx({
       // Bare-import packages whose 'main thread' worklets must be
-      // followed into node_modules (same semantics as
-      // same semantics as vue-lynx's `includeWorkletPackages`:
+      // followed into node_modules (same semantics as vue-lynx's
+      // `includeWorkletPackages`:
       // https://github.com/Huxpro/vue-lynx).
       includeWorkletPackages: [],
       // Minimum engine the bundle requires, written as-is into the template
@@ -111,6 +114,8 @@ export default defineConfig({
   ],
 })
 ```
+
+`enableCSSInvalidation`, `enableRemoveCSSScope` and `removeDescendantSelectorScope` are template compile options, not engine config: they stay on `pluginSolidLynx` and default to `true` (parity with ReactLynx). `removeDescendantSelectorScope` is also a `@lynx-js/type-config` key, so `pluginLynxConfig` accepts it too; if both set it, `pluginLynxConfig` wins (its `beforeEncode` tap runs after the template defaults). The other two are not config keys and can only be set here. Turn them off only when you know the trade-off — `enableCSSInvalidation` keeps combinator selectors matching after class updates; the other two match the global CSS this pipeline emits.
 
 The **main** bundle must stay single-file — keep `performance.chunkSplit: 'all-in-one'` (the plugin warns on anything else), with `splitChunks: false` / `runtimeChunk: false`. Lazy bundles are separate files by design and are not affected by that setting.
 

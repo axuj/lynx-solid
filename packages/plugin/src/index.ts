@@ -21,8 +21,6 @@
  *   - Wraps ONLY background JS with RuntimeWrapperWebpackPlugin so the `tt`
  *     injection (lynxCoreInject) reaches the Solid runtime without touching
  *     the main-thread bundle.
- *   - Injects engine compiler options (enableCSSInlineVariables) into the
- *     encoded template config via the beforeEncode hook.
  *   - lynx environment: LynxEncodePlugin (TASM). web environment:
  *     WebEncodePlugin (@lynx-js/web-core binary web bundle).
  */
@@ -39,14 +37,13 @@ import {
   LynxTemplatePlugin,
   WebEncodePlugin,
 } from '@lynx-js/template-webpack-plugin'
+import { isWorkletPackage, packageNameFromNodeModulesPath } from '@lynx-solid/compiler'
 import { DefinePlugin } from '@rspack/core'
 import { ifrRuntimeAliases, resolveIfrRuntime } from './ifr-alias'
 import {
-  CSSConfigPlugin,
   LAYERS,
   LazyBundleRuntimePlugin,
   MarkMainThreadPlugin,
-  PLUGIN_CSS_CONFIG,
   PLUGIN_MARK_MAIN_THREAD,
 } from './lynx-template-hooks'
 import {
@@ -280,31 +277,24 @@ export interface SolidLynxPluginOptions {
    */
   enableMtIfr?: boolean
   /**
-   * Inject `enableCSSInlineVariables: true` into the encoded template's
-   * sourceContent.config. Without it the Lynx engine resolves CSS custom
-   * properties (var()) only against the first style pass — class-driven
-   * theme overrides (.app-dark declaring --c-* vars) never re-cascade.
-   * Lynx environment only; the web host uses native CSS and needs no flag.
-   * @defaultValue false
+   * Recompute style matches for combinator selectors (`.a .b`) when the
+   * ancestor's class changes. ReactLynx default; turn it off only when no
+   * combinator selectors are used and the style-matching cost matters.
+   * @defaultValue true
    */
-  enableCSSInlineVariables?: boolean
+  enableCSSInvalidation?: boolean
   /**
-   * Whether to enable CSS inheritance in the Lynx engine. When enabled,
-   * inheritable CSS properties (font-size, color, …) cascade parent → child
-   * as on web; when disabled (default) they do not — matching ReactLynx.
-   * CSS custom properties (`--*`) always inherit regardless of this flag.
-   * Side effects when on: style-pass cost; `position:fixed` only inherits
-   * from page; CSS keyword `inherit` unsupported.
-   * @defaultValue false
+   * Treat every stylesheet as global CSS. This pipeline emits no `cssId`
+   * scoping, so scoped CSS would match nothing — leave it on.
+   * @defaultValue true
    */
-  enableCSSInheritance?: boolean
+  enableRemoveCSSScope?: boolean
   /**
-   * Custom inheritable CSS property list. When non-empty, **replaces** the
-   * engine default inheritable set. Only effective when
-   * {@link enableCSSInheritance} is `true`.
-   * @defaultValue undefined
+   * Drop the extra scope from descendant selectors, matching the global CSS
+   * this pipeline emits.
+   * @defaultValue true
    */
-  customCSSInheritanceList?: string[]
+  removeDescendantSelectorScope?: boolean
   /**
    * Allowlist of bare-import specifiers whose `'main thread'` worklets must
    * be followed into the MT module graph even though they resolve into
@@ -429,11 +419,6 @@ async function registerLynxEngine(api: RsbuildPluginAPI): Promise<void> {
 
 export function pluginSolidLynx(options: SolidLynxPluginOptions = {}): RsbuildPlugin {
   const mainThreadEntry = options.mainThreadEntry ?? defaultMainThreadEntry()
-  const cssConfigOptions: Record<string, unknown> = {}
-  if (options.enableCSSInlineVariables)
-    cssConfigOptions.enableCSSInlineVariables = true
-  if (options.enableCSSInheritance)
-    cssConfigOptions.enableCSSInheritance = true
 
   return {
     name: 'pluginSolidLynx',
@@ -492,22 +477,23 @@ export function pluginSolidLynx(options: SolidLynxPluginOptions = {}): RsbuildPl
       //
       // Do not use overrideBrowserslist — that would downlevel JS too.
       api.modifyRsbuildConfig((config, { mergeRsbuildConfig }) => {
-        const lynxEnv = config.environments?.lynx
-        if (!lynxEnv)
-          return
         // Official path: never attach lightningcss-loader on lynx. rsbuild
         // only adds it when `tools.lightningcssLoader !== false` (626.js
-        // updateRules). Belt-and-suspenders with removeLightningCSS below
-        // (which still runs for sass/less/stylus rules and inline oneOfs
-        // in case a future rsbuild adds the loader before this flag).
+        // updateRules), and style-demo runs a second lynx environment
+        // (`lynx-noinherit`) next to the shipped one, so patch every
+        // lynx-named environment, not just `lynx`.
+        const lynxEnvs = Object.keys(config.environments ?? {})
+          .filter(name => name === 'lynx' || name.startsWith('lynx-'))
+        if (lynxEnvs.length === 0)
+          return
+
+        // Belt-and-suspenders with removeLightningCSS below (which still runs
+        // for sass/less/stylus rules and inline oneOfs in case a future
+        // rsbuild adds the loader before this flag).
         return mergeRsbuildConfig(config, {
-          environments: {
-            lynx: {
-              tools: {
-                lightningcssLoader: false,
-              },
-            },
-          },
+          environments: Object.fromEntries(
+            lynxEnvs.map(name => [name, { tools: { lightningcssLoader: false } }]),
+          ),
         })
       })
 
@@ -654,60 +640,31 @@ export function pluginSolidLynx(options: SolidLynxPluginOptions = {}): RsbuildPl
         // keeps default swc/sourcemap/HMR handling (instead of the previous
         // hand-rolled es2017 swc options) and removes the double-processing
         // overlap where both the default rule and ours matched the same file.
-        // Device syntax baseline — the one knob that says how new the syntax
-        // on the device may be. `es2017` matches `pluginLynx`
-        // (packages/rspeedy/plugin-lynx/src/utils/getESVersionTarget.ts), i.e.
-        // everything ES2018+ is lowered and ES2017-and-below is left alone
-        // because the engines parse it.
         //
-        // Expressed as an explicit `env.include` rather than `jsc.target`
-        // because the two are mutually exclusive in SWC (pluginLynx throws on a
-        // user-set `jsc.target` for exactly this reason), and `env` is what
-        // supports per-transform `include`/`exclude`.
-        //
-        // A dependency shipping newer syntax is handled by bumping this list
-        // (one place), NOT by `forceAllTransforms` — see the BG rule below.
-        const DEVICE_ENV_INCLUDE = [
-          // ES2018
-          'transform-async-generator-functions',
-          'transform-dotall-regex',
-          'transform-named-capturing-groups-regex',
-          'transform-object-rest-spread',
-          'transform-unicode-property-regex',
-          // ES2019
-          'transform-json-strings',
-          'transform-optional-catch-binding',
-          // ES2020
-          'transform-nullish-coalescing-operator',
-          'transform-optional-chaining',
-          'transform-export-namespace-from',
-          // ES2021
-          'transform-logical-assignment-operators',
-          'transform-numeric-separator',
-          // ES2022
-          'transform-class-properties',
-          'transform-class-static-block',
-          'transform-private-methods',
-          'transform-private-property-in-object',
-        ]
-        // Paired with the baseline: a high target so `env` auto-includes
-        // nothing and `DEVICE_ENV_INCLUDE` is the canonical transform set
-        // (same reasoning as pluginLynx's `ES_ENV_TARGETS`).
-        const DEVICE_ENV_TARGETS = { chrome: '120' }
+        // Device syntax baseline is owned by pluginSwc (from pluginLynx): it
+        // injects `env.targets`/`env.include` into the swc-loader options
+        // before we reach this hook. The rebuilt rules inherit it by
+        // spreading `jsUses`.
         const jsRule = chain.module.rule(CHAIN_ID.RULE.JS)
+        // `includeWorkletPackages` names packages that install under
+        // node_modules but must keep the app pipeline, because their
+        // `'main thread'` bodies still need the fork-dom/worklet transforms.
+        // The JS rule excludes node_modules wholesale, so add those packages
+        // back explicitly; the dependency swc rule below excludes them for
+        // the same reason.
+        const workletAllowlist = options.includeWorkletPackages ?? []
+        const isAllowlistedWorkletPackage = (resource: string): boolean => {
+          if (workletAllowlist.length === 0 || !/[/\\]node_modules[/\\]/.test(resource))
+            return false
+          const pkg = packageNameFromNodeModulesPath(resource)
+          return pkg !== null && isWorkletPackage(pkg, workletAllowlist)
+        }
+        if (workletAllowlist.length > 0)
+          jsRule.include.add(isAllowlistedWorkletPackage)
         const jsMainRule = jsRule.oneOf(CHAIN_ID.ONE_OF.JS_MAIN)
         const jsType = jsMainRule.get('type') as string | undefined
         const jsUses = jsMainRule.uses.entries() ?? {}
         jsMainRule.uses.clear()
-
-        const swcBase = (jsUses[CHAIN_ID.USE.SWC] as unknown as { entries: () => { options: Record<string, unknown> } }).entries()
-        const stripTarget = (o: Record<string, unknown>): Record<string, unknown> => {
-          // Returns the `jsc` block itself, not the whole options — a `jsc.target`
-          // would suppress the `env` transforms.
-          const jsc = { ...(o.jsc as Record<string, unknown> | undefined) }
-          delete jsc.target
-          return jsc
-        }
 
         const backgroundRule = jsMainRule.oneOf(LAYERS.BACKGROUND)
         backgroundRule
@@ -720,60 +677,40 @@ export function pluginSolidLynx(options: SolidLynxPluginOptions = {}): RsbuildPl
           .loader(resolveLoader('skeleton-loader'))
           .end()
 
-        // The BG bundle's ES2021 syntax comes almost entirely from node_modules
-        // (solid-js' client build alone carries `?.` x421 / `??` x118 / `??=` x28),
-        // and the rules above cannot reach it: rsbuild's builtin JS rule excludes
-        // node_modules, so those files are compiled by the bundler with no
-        // transform at all. Devices that run the BG on QuickJS instead of V8
-        // then fail to parse the bundle outright —
-        // `SyntaxError: unexpected token in expression: '='` (QuickJS reads
-        // `a ??= b` as `a ??` and chokes on the `=`) — which surfaces as
-        // `loadCard failed` and a blank card with no BG ops ever shipped.
+        // Dependency plain JS: rsbuild's builtin JS rule excludes node_modules,
+        // so these files would reach the bundler untransformed and keep
+        // `?.`/`??`/`??=` — QuickJS devices fail to parse the bundle
+        // (`loadCard failed`, blank card). Give them exactly one thing: the
+        // engine's swc baseline, copied from the JS rule so there is no second
+        // transform list to maintain. The fork-dom compiler and the MT shell
+        // loader stay out of dependency code; `skeleton-loader` and
+        // `worklet-mt-loader` only see app source (plus allowlisted worklet
+        // packages, which the JS rule includes above).
         //
-        // This rule re-runs those packages through the MT env so the BG clears
-        // the same device ceiling the MT does. It is unconditional: a lower
-        // syntax target is never wrong for the BG, which is plain JS with no
-        // engine-specific syntax.
-        //
-        // This rule covers ALL of node_modules. It used to be a whitelist
-        // (`@solidjs|solid-js`, later `@tanstack`), and every dependency that
-        // shipped ES2021 forced either a plugin release or an app-side config
-        // edit — the "users must patch our config to build" failure mode. The
-        // blanket transform costs a few percent of bundle size and nothing
-        // measurable in build time, which is the right trade: new syntax in a
-        // dependency is now a non-event.
-        //
-        // `forceAllTransforms` is deliberately NOT set: it means "run every
-        // transform SWC knows regardless of targets", i.e. drop the baseline
-        // well below what the engines need — it rewrites arrow functions,
-        // classes, destructuring and templates that QuickJS parses fine, and
-        // it is not semantically neutral either (lowering `class` has turned a
-        // TDZ error into a silent `undefined` on MT once-builds). Wider
-        // coverage comes from extending `DEVICE_ENV_INCLUDE`, which is exactly
-        // what `pluginLynx` does — it has no `forceAllTransforms` either.
-        //
-        // The rule is NOT optional in practice: with it off, node_modules keep
-        // their `?.`/`??`/`??=` and the BG fails to parse on QuickJS devices —
-        // that is the `loadCard failed` blank card this rule exists to prevent.
-        chain.module
-          .rule('solid:bg-node-modules-downlevel')
-          .test(/\.[cm]?js$/)
-          .include
-          .add(/[\\/]node_modules[\\/]/)
-          .end()
-          .when(jsType !== undefined, rule => rule.type(jsType!))
-          .use(CHAIN_ID.USE.SWC)
-          .merge(swcBase)
-          .options({
-            ...swcBase.options,
-            jsc: stripTarget(swcBase.options),
-            env: {
-              ...(swcBase.options.env as Record<string, unknown> | undefined),
-              targets: DEVICE_ENV_TARGETS,
-              include: [...DEVICE_ENV_INCLUDE],
-            },
-          })
-          .end()
+        // The test is the gap rsbuild's builtin include leaves, not a policy
+        // choice: `.ts/.tsx/.jsx/.mts/.cts` under node_modules are already
+        // compiled there unconditionally, so matching them here would run swc
+        // twice and could reorder against the JS rule's own loaders.
+        if (isLynx) {
+          // as: cross-boundary — webpack-chain exposes use entries as opaque
+          // objects; the shape below is the `loader` + `options` pair we merged
+          // into the JS rule ourselves.
+          const swcBase = (jsUses[CHAIN_ID.USE.SWC] as unknown as {
+            entries: () => { options: Record<string, unknown> }
+          }).entries()
+          const depsRule = chain.module
+            .rule('solid:deps-swc')
+            .test(/\.[cm]?js$/)
+            .include
+            .add(/[\\/]node_modules[\\/]/)
+            .end()
+            .when(jsType !== undefined, rule => rule.type(jsType!))
+            .use(CHAIN_ID.USE.SWC)
+            .merge(swcBase)
+            .end()
+          if (workletAllowlist.length > 0)
+            depsRule.exclude.add(isAllowlistedWorkletPackage)
+        }
 
         // Shared subtree as PURE MODULE-GRAPH STATE — no source rewrites:
         //
@@ -809,7 +746,7 @@ export function pluginSolidLynx(options: SolidLynxPluginOptions = {}): RsbuildPl
           )
           .replaceAll('\\', '/')
 
-        /** Shared swc options: es2019 MT baseline + keep import attributes. */
+        /** Shared swc options: inherit pluginSwc's es2017 env baseline + keep import attributes. */
         const applyMtSwcOptions = (rule: {
           use: (id: string) => {
             merge: (obj: Partial<Record<string, unknown>>) => {
@@ -837,11 +774,6 @@ export function pluginSolidLynx(options: SolidLynxPluginOptions = {}): RsbuildPl
             .options({
               ...swcLoaderOptions,
               jsc,
-              env: {
-                ...(swcLoaderOptions.env as Record<string, unknown>),
-                targets: DEVICE_ENV_TARGETS,
-                include: ['transform-block-scoping', ...DEVICE_ENV_INCLUDE],
-              },
             })
         }
 
@@ -1002,10 +934,10 @@ export function pluginSolidLynx(options: SolidLynxPluginOptions = {}): RsbuildPl
             // (`SyntaxError: expecting ')'`). The staged tree is only reachable
             // through the MT-scoped aliases anyway.
             //
-            // The staged dist is lowered by the same `transform-block-scoping +
-            // DEVICE_ENV_INCLUDE` set the MT rule uses — `forceAllTransforms`
-            // would take it far below the syntax the engines accept, for no
-            // parse benefit (Lepus encodes the env-list output).
+            // The staged dist is lowered by the same swc `env` baseline the
+            // MT rule inherits from pluginSwc — `forceAllTransforms` would
+            // take it far below the syntax the engines accept, for no parse
+            // benefit (Lepus encodes the env-list output).
             .test(/\.lynx-solid[\\/]/)
             .type('javascript/esm')
             .sideEffects(true)
@@ -1048,7 +980,7 @@ export function pluginSolidLynx(options: SolidLynxPluginOptions = {}): RsbuildPl
         // the exclude removes the whole MT oneOf branch — including swc —
         // for them. Without this rule they reach the parser untransformed
         // (`import type` parse error). This copies the branch's default
-        // uses (already carrying the es2019 baseline tweak above) but never
+        // uses (already carrying the pluginSwc env baseline above) but never
         // adds worklet-mt-loader, so bootstrap executes intact on the MT.
         chain.module
           .rule('solid:mt-bootstrap')
@@ -1194,13 +1126,11 @@ export function pluginSolidLynx(options: SolidLynxPluginOptions = {}): RsbuildPl
                 // Explicit parity with ReactLynx entry.ts / vue entry.ts —
                 // do not rely on template defaultOptions drift.
                 dsl: 'react_nodiff',
-                enableCSSInvalidation: true,
+                enableCSSInvalidation: options.enableCSSInvalidation ?? true,
                 // No scoped-CSS story yet (cssId=0); treat CSS as global
                 // like React. Flip to false + cssScope when real scoping lands.
-                enableRemoveCSSScope: true,
-                removeDescendantSelectorScope: true,
-                enableCSSInheritance: options.enableCSSInheritance ?? false,
-                customCSSInheritanceList: options.customCSSInheritanceList,
+                enableRemoveCSSScope: options.enableRemoveCSSScope ?? true,
+                removeDescendantSelectorScope: options.removeDescendantSelectorScope ?? true,
                 chunks: [mainThreadEntryName, entryName],
                 // FetchBundle's lazy bundles are addressed by section:
                 // `lynx.loadScript('background' | 'main-thread' | 'CSS', {
@@ -1297,12 +1227,6 @@ export function pluginSolidLynx(options: SolidLynxPluginOptions = {}): RsbuildPl
             }
           }
 
-          if (Object.keys(cssConfigOptions).length > 0) {
-            chain
-              .plugin(PLUGIN_CSS_CONFIG)
-              .use(CSSConfigPlugin, [cssConfigOptions])
-              .end()
-          }
           chain
             .plugin(PLUGIN_RUNTIME_WRAPPER)
             .use(RuntimeWrapperWebpackPlugin, [

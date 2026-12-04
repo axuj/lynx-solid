@@ -12,13 +12,14 @@ import { PackageManagerTabs } from '@theme'
 
 ### 1. 安装依赖
 
-<PackageManagerTabs command="install -D tailwindcss@3 @lynx-js/tailwind-preset rsbuild-plugin-tailwindcss" />
+<PackageManagerTabs command="install -D tailwindcss@3 @lynx-js/tailwind-preset @lynx-js/config-rsbuild-plugin rsbuild-plugin-tailwindcss" />
 
 :::tip 需要 Tailwind v3
 `@lynx-js/tailwind-preset` 和 `rsbuild-plugin-tailwindcss` 需要 **Tailwind CSS v3**。Tailwind v4 采用了完全不同的架构，目前尚不支持。请确保你**没有**安装 `@tailwindcss/postcss`——那是 v4 专用的包，与 v3 配置不兼容。
 :::
 
 - **`@lynx-js/tailwind-preset`** — 一个 Tailwind 预设，用 Lynx 兼容的替代方案替换核心插件。详见[官方文档](https://lynxjs.org/rspeedy/styling.html#using-tailwind-css)。
+- **`@lynx-js/config-rsbuild-plugin`** — 引擎配置（`enableCSSInheritance`、内联 CSS 变量……）。下文「必需的 Lynx 标志」用它；`pluginSolidLynx` 不再接收这些选项。
 - **`rsbuild-plugin-tailwindcss`** — Tailwind CSS 的 Rsbuild 集成插件（HackerNews 示例中即按此接入，无需手写 PostCSS 配置）。
 
 ### 2. 配置 Tailwind
@@ -119,19 +120,23 @@ const config: Config = {
 
 ### 必需的 Lynx 标志
 
-要在 Lynx Native 上使 CSS 变量生效，必须启用两个引擎标志：
+用哪个标志取决于主题怎么切换：
 
-- **`enableCSSInheritance`**——让*常规*可继承属性（font-size、color……）从父到子级联，与 Web 一致；主题改了根上的这些属性、期望子元素跟随时开启。自定义属性（`--*`）**与本标志无关**，无条件继承——引擎在门检查之前就复制它们（`StyleResolver::InheritParentStyle`）。详见 [Lynx CSS 变量文档](https://lynxjs.org/api/css/properties/css-variable.html)。
-- **`enableCSSInlineVariables`**——门控经内联样式的运行时 `--*` 写入（方式 A 的 `style` 绑定 / 方式 B 的 `setProperty`）及其覆盖的重新级联，主题切换运行时生效。
+- **`enableCSSInlineVariables`**——门控经内联样式的运行时 `--*` 写入（方式 A 的 `style` 绑定 / 方式 B 的 `setProperty`）及其覆盖的重新级联，这类切换才会生效。只有内联写入需要它；Elk、HackerNews、motion 的配置设了它，但它们的 class 驱动主题并不依赖它。
+- **`enableCSSInheritance`**——让*常规*可继承属性（font-size、color……）从父到子级联，与 Web 一致。tailwind 示例开了它。自定义属性（`--*`）**与本标志无关**，无条件继承——引擎在门检查之前就复制它们（`StyleResolver::InheritParentStyle`）。详见 [Lynx CSS 变量文档](https://lynxjs.org/api/css/properties/css-variable.html)。
 
 ```ts title="rsbuild.config.ts"
-pluginSolidLynx({
-  enableCSSInheritance: true,
+import { pluginLynxConfig } from '@lynx-js/config-rsbuild-plugin'
+
+pluginLynxConfig({
+  // 运行时 `--*` 写入（方式 A / B）；class 驱动的主题不需要。
   enableCSSInlineVariables: true,
+  // 常规可继承属性跟随主题根节点。
+  enableCSSInheritance: true,
 })
 ```
 
-> 两个标志与变量的*可见性*本身无关：样式表里定义的自定义属性（`:root`、class 规则）两个都不开也已到达后代。静态颜色值（例如 `primary: '#3b82f6'`）则完全不需要标志。
+> class/样式表驱动的变量覆盖（`:root`、`.theme-light`）两个标志都不需要：样式表里定义的自定义属性（`:root`、class 规则）已经到达后代。静态颜色值（例如 `primary: '#3b82f6'`）则完全不需要标志。
 
 ## 运行时主题切换
 
@@ -197,7 +202,7 @@ const themeClass = createMemo(() => `theme-${currentTheme()}`)
 .theme-ocean { --color-background: rgba(15, 23, 42, 1); /* … */ }
 ```
 
-点击主题按钮翻转 signal；class 跟随变化，其下所有 `var(--color-*)` 消费者同步切换，无需改动 bundle。需要开启上述两个标志（Elk、HackerNews 与 tailwind 示例的配置均已开启）。Elk 示例是同一模式的双主题版（`.app-dark` 覆盖 `:root`）。
+点击主题按钮翻转 signal；class 跟随变化，其下所有 `var(--color-*)` 消费者同步切换，无需改动 bundle。变量本身两个标志都不需要（class 规则经无条件的 `--*` 继承到达后代）；tailwind 示例开的是 `enableCSSInheritance`（常规可继承属性），Elk 和 HackerNews 示例也设了 `enableCSSInlineVariables`，但它们的 class 驱动变量并不需要它（这个标志只门控内联写 `--*`）。Elk 示例是同一 class 模式的双主题版（`.app-dark` 覆盖 `:root`）。
 
 详见 [Lynx CSS 变量 API](https://lynxjs.org/api/css/properties/css-variable.html)。
 

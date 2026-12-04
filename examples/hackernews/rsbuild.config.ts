@@ -2,6 +2,7 @@ import { networkInterfaces } from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
+import { pluginLynxConfig } from '@lynx-js/config-rsbuild-plugin'
 import { pluginQRCode } from '@lynx-js/qrcode-rsbuild-plugin'
 import { pluginSolidLynx } from '@lynx-solid/plugin'
 import { defineConfig } from '@rsbuild/core'
@@ -63,8 +64,10 @@ export default defineConfig({
         return url.replace(/0.0.0.0|localhost/, lanIp())
       },
     }),
-    pluginSolidLynx({
+    pluginLynxConfig({
       enableCSSInlineVariables: true,
+    }),
+    pluginSolidLynx({
       enableMtIfr: ifr,
     }),
     pluginTailwindCSS({

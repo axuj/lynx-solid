@@ -17,6 +17,7 @@
     "split.js": "^1.6.5"
   },
   "devDependencies": {
+    "@lynx-js/config-rsbuild-plugin": "catalog:",
     "@lynx-js/rsbuild-plugin": "catalog:",
     "@lynx-js/types": "catalog:",
     "@lynx-js/web-core": "^0.24.1",

@@ -24,6 +24,7 @@
       "website"
     ],
     "catalog": {
+      "@lynx-js/config-rsbuild-plugin": "^0.3.0",
       "@lynx-js/react": "^0.129.4",
       "@lynx-js/rsbuild-plugin": "0.2.0",
       "@lynx-js/runtime-wrapper-webpack-plugin": "^0.2.6",

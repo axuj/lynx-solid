@@ -1,4 +1,5 @@
 import process from 'node:process'
+import { pluginLynxConfig } from '@lynx-js/config-rsbuild-plugin'
 import { pluginSolidLynx } from '@lynx-solid/plugin'
 import { defineConfig } from '@rsbuild/core'
 
@@ -12,19 +13,15 @@ export default defineConfig({
     // inheritance ON — parent view font-* → child text
     'lynx': {
       plugins: [
-        pluginSolidLynx({
-          enableCSSInheritance: true,
-          enableMtIfr: ifr,
-        }),
+        pluginLynxConfig({ enableCSSInheritance: true }),
+        pluginSolidLynx({ enableMtIfr: ifr }),
       ],
     },
     // inheritance OFF (engine default) — same source, A/B on device
     'lynx-noinherit': {
       plugins: [
-        pluginSolidLynx({
-          enableCSSInheritance: false,
-          enableMtIfr: ifr,
-        }),
+        pluginLynxConfig({ enableCSSInheritance: false }),
+        pluginSolidLynx({ enableMtIfr: ifr }),
       ],
     },
     'web': {

@@ -10,7 +10,6 @@
  */
 
 import type { Chunk, Compilation, Compiler } from '@rspack/core'
-import { LynxTemplatePlugin } from '@lynx-js/template-webpack-plugin'
 
 import { mainThreadChunkWrapperEnd, mainThreadChunkWrapperStart } from './main-thread-chunk-wrapper'
 
@@ -29,7 +28,6 @@ export const LAYERS = {
 } as const
 
 export const PLUGIN_MARK_MAIN_THREAD = 'lynx:solid-mark-main-thread'
-export const PLUGIN_CSS_CONFIG = 'lynx:solid-css-config'
 export const PLUGIN_LAZY_BUNDLE_RUNTIME = 'lynx:solid-lazy-bundle-runtime'
 
 /** Read `module.layer` without importing @rspack/binding's Module type. */
@@ -225,31 +223,6 @@ export class LazyBundleRuntimePlugin {
 
             compilation.addRuntimeModule(chunk, new InstallLazyChunkRuntimeModule())
           })
-      },
-    )
-  }
-}
-
-/**
- * Inject engine compiler options into the encoded template's
- * sourceContent.config. These are read
- * by the engine at template load, but are NOT LynxTemplatePlugin options —
- * the only channel is the beforeEncode hook. The template hooks are stashed
- * per-compilation (shared by every per-entry LynxTemplatePlugin instance),
- * so one tap covers all entries.
- */
-export class CSSConfigPlugin {
-  constructor(private readonly compilerOptions: Record<string, unknown>) {}
-
-  apply(compiler: Compiler): void {
-    compiler.hooks.thisCompilation.tap(
-      PLUGIN_CSS_CONFIG,
-      (compilation) => {
-        const hooks = LynxTemplatePlugin.getLynxTemplatePluginHooks(compilation)
-        hooks.beforeEncode.tap(PLUGIN_CSS_CONFIG, (args) => {
-          Object.assign(args.encodeData.sourceContent.config, this.compilerOptions)
-          return args
-        })
       },
     )
   }

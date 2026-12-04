@@ -12,13 +12,14 @@ This guide walks through integrating Tailwind CSS with Lynx Solid, from basic se
 
 ### 1. Install dependencies
 
-<PackageManagerTabs command="install -D tailwindcss@3 @lynx-js/tailwind-preset rsbuild-plugin-tailwindcss" />
+<PackageManagerTabs command="install -D tailwindcss@3 @lynx-js/tailwind-preset @lynx-js/config-rsbuild-plugin rsbuild-plugin-tailwindcss" />
 
 :::tip Tailwind v3 Required
 `@lynx-js/tailwind-preset` and `rsbuild-plugin-tailwindcss` require **Tailwind CSS v3**. Tailwind v4 uses a completely different architecture and is not yet supported. Make sure you do **not** have `@tailwindcss/postcss` installed — that is a v4-only package that conflicts with the v3 setup.
 :::
 
 - **`@lynx-js/tailwind-preset`** — A Tailwind preset that replaces core plugins with Lynx-compatible equivalents. See the [official docs](https://lynxjs.org/rspeedy/styling.html#using-tailwind-css) for details.
+- **`@lynx-js/config-rsbuild-plugin`** — Engine config (`enableCSSInheritance`, inline CSS variables, …). The flags section below uses it; `pluginSolidLynx` no longer takes these options.
 - **`rsbuild-plugin-tailwindcss`** — Rsbuild integration for Tailwind CSS.
 
 ### 2. Configure Tailwind
@@ -116,19 +117,23 @@ Now `bg-primary`, `text-card-foreground`, `border-border` all resolve through yo
 
 ### Required Lynx flags
 
-For CSS variables to work on Lynx Native, two engine flags must be enabled:
+Which flags you need depends on how the theme is applied:
 
-- **`enableCSSInheritance`** — Cascades *normal* inheritable properties (font-size, color, …) from parent to child, as on web. Enable it when a theme changes those on a root and expects children to follow. Custom properties (`--*`) inherit **regardless** of this flag — the engine copies them before the gate (`StyleResolver::InheritParentStyle`).
-- **`enableCSSInlineVariables`** — Gates runtime `--*` writes through inline styles (the `style` binding in Approach A / `setProperty` in Approach B) and re-cascade of those overrides, so theme switches apply at runtime.
+- **`enableCSSInlineVariables`** — gates runtime `--*` writes through inline styles (the `style` binding in Approach A / `setProperty` in Approach B) and their re-cascade, so those switches take effect. Only inline writes need it; the Elk, HackerNews and motion configs set it, but their class-driven themes do not depend on it.
+- **`enableCSSInheritance`** — cascades *normal* inheritable properties (font-size, color, …) from parent to child, as on web. Set by the tailwind example. Custom properties (`--*`) inherit **regardless** of this flag — the engine copies them before the gate (`StyleResolver::InheritParentStyle`).
 
 ```ts title="rsbuild.config.ts"
-pluginSolidLynx({
-  enableCSSInheritance: true,
+import { pluginLynxConfig } from '@lynx-js/config-rsbuild-plugin'
+
+pluginLynxConfig({
+  // Runtime `--*` writes (Approach A / B); not needed for class-driven themes.
   enableCSSInlineVariables: true,
+  // Normal inheritable properties following a themed root.
+  enableCSSInheritance: true,
 })
 ```
 
-> The flags are independent of the variables' mere *visibility*: stylesheet-defined custom properties (`:root`, class rules) already reach descendants with neither flag. Static color values (e.g. `primary: '#3b82f6'`) need no flags at all.
+> Class/sheet-driven variable overrides (`:root`, `.theme-light`) need neither flag: stylesheet-defined custom properties (`:root`, class rules) already reach descendants. Static color values (e.g. `primary: '#3b82f6'`) need no flags at all.
 
 ## Runtime Theme Switching
 
@@ -194,7 +199,7 @@ const themeClass = createMemo(() => `theme-${currentTheme()}`)
 .theme-ocean { --color-background: rgba(15, 23, 42, 1); /* … */ }
 ```
 
-Tapping a theme button flips the signal; the class — and every `var(--color-*)` consumer below it — follows with no bundle change. Requires both flags above (set in the Elk, HackerNews and tailwind configs). The Elk example uses the same pattern with two themes (`.app-dark` over `:root`).
+Tapping a theme button flips the signal; the class — and every `var(--color-*)` consumer below it — follows with no bundle change. The variables need neither engine flag (class rules reach descendants through unconditional `--*` inheritance); the tailwind example enables `enableCSSInheritance` for normal inheritable properties, while the Elk and HackerNews examples also set `enableCSSInlineVariables`, which their class-driven variables do not need (it only gates inline `--*` writes). The Elk example uses the same class pattern with two themes (`.app-dark` over `:root`).
 
 See the [Lynx CSS Variable API](https://lynxjs.org/api/css/properties/css-variable.html) for full details.
 
