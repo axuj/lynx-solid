@@ -29,21 +29,21 @@
   },
   "dependencies": {
     "@lynx-solid/runtime": "^0.2.0",
-    "solid-js": "^2.0.0-rc.18",
+    "solid-js": "2.0.3",
     "sparkling-navigation": "^2.0.1"
   },
   "devDependencies": {
-    "@lynx-js/qrcode-rsbuild-plugin": "^0.7.3",
-    "@lynx-js/rsbuild-plugin": "^0.1.8",
+    "@lynx-js/qrcode-rsbuild-plugin": "0.7.3",
+    "@lynx-js/rsbuild-plugin": "0.2.0",
     "@lynx-js/rspeedy": "^0.18.5",
     "@lynx-js/tailwind-preset": "^0.5.1",
-    "@lynx-js/types": "^4.4.2",
+    "@lynx-js/types": "4.4.2",
     "@lynx-solid/plugin": "^0.2.0",
-    "@rsbuild/core": "^2.3.2",
+    "@rsbuild/core": "2.3.2",
     "@rspack/core": "^2.3.2",
     "rsbuild-plugin-tailwindcss": "^0.2.4",
     "sparkling-app-cli": "^2.0.1",
     "tailwindcss": "^3.4.17",
-    "typescript": "^5.9.3"
+    "typescript": "^5.5.0"
   }
 }

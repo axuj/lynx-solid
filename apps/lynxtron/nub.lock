@@ -9,39 +9,39 @@ importers:
   .:
     dependencies:
       '@lynx-solid/plugin':
-        specifier: ^0.1.1
-        version: 0.1.1(@lynx-js/types@4.3.0)(@rsbuild/core@2.2.14)(@rspack/core@2.2.9(@swc/helpers@0.5.24))(@solidjs/signals@2.0.0-rc.18)(@types/react@19.3.0)(csso@5.0.5)(solid-js@2.0.0-rc.18)(supports-color@8.1.1)(svgo@4.1.0)(tslib@2.9.1)(webpack@5.113.0)
+        specifier: ^0.2.0
+        version: 0.2.0(@lynx-js/types@4.4.2)(@rsbuild/core@2.3.2)(@rspack/core@2.3.6(@swc/helpers@0.5.24))(@solidjs/signals@2.0.3)(@types/react@19.3.0)(csso@5.0.5)(solid-js@2.0.3)(supports-color@8.1.1)(svgo@4.1.0)(tslib@2.9.1)(webpack@5.113.0)
       '@lynx-solid/runtime':
-        specifier: ^0.1.1
-        version: 0.1.1(solid-js@2.0.0-rc.18)
+        specifier: ^0.2.0
+        version: 0.2.0(solid-js@2.0.3)
       solid-js:
-        specifier: ^2.0.0-rc.18
-        version: 2.0.0-rc.18
+        specifier: 2.0.3
+        version: 2.0.3
     devDependencies:
       '@lynx-js/lynxtron':
         specifier: ^0.0.31
         version: 0.0.31(supports-color@8.1.1)
       '@lynx-js/lynxtron-dev-plugins':
         specifier: ^0.0.31
-        version: 0.0.31(@rsbuild/core@2.2.14)
+        version: 0.0.31(@rsbuild/core@2.3.2)
       '@lynx-js/rsbuild-plugin':
-        specifier: ^0.1.6
-        version: 0.1.6(@rsbuild/core@2.2.14)(csso@5.0.5)(svgo@4.1.0)(tslib@2.9.1)(webpack@5.113.0)
+        specifier: 0.2.0
+        version: 0.2.0(@rsbuild/core@2.3.2)(csso@5.0.5)(svgo@4.1.0)(tslib@2.9.1)(webpack@5.113.0)
       '@lynx-js/tailwind-preset':
         specifier: ^0.5.1
         version: 0.5.1(tailwindcss@3.4.19)
       '@lynx-js/types':
-        specifier: ^4.3.0
-        version: 4.3.0
+        specifier: 4.4.2
+        version: 4.4.2
       '@rsbuild/core':
-        specifier: ^2.2.14
-        version: 2.2.14
+        specifier: 2.3.2
+        version: 2.3.2
       '@rspack/core':
-        specifier: ^2.2.9
-        version: 2.2.9(@swc/helpers@0.5.24)
+        specifier: ^2.3.2
+        version: 2.3.6(@swc/helpers@0.5.24)
       '@solidjs/signals':
-        specifier: ^2.0.0-rc.18
-        version: 2.0.0-rc.18
+        specifier: 2.0.3
+        version: 2.0.3
       '@types/node':
         specifier: ^26.6.5
         version: 26.6.6
@@ -50,7 +50,7 @@ importers:
         version: 8.2.2
       rsbuild-plugin-tailwindcss:
         specifier: ^0.2.4
-        version: 0.2.4(@rsbuild/core@2.2.14)(tailwindcss@3.4.19)
+        version: 0.2.4(@rsbuild/core@2.3.2)(tailwindcss@3.4.19)
       tailwindcss:
         specifier: ^3.4.17
         version: 3.4.19
@@ -200,14 +200,14 @@ packages:
   '@colordx/core@5.8.0':
     resolution: {integrity: sha512-cG0QJAO6VkaRUlIb0zOzX9gfJgs1pjoOL9gZ/PK1kfvBs0GCkADu5oQh6gPxXgQnZ3gV575h+lQRC0NlMDTclA==}
 
-  '@emnapi/core@1.11.3':
-    resolution: {integrity: sha512-zLpS5asjEb7lq8jYLq37N6XKaE41DIexlY1rF/z4/tIl3wo13Sqm28fRyfIsKZD+NZ8mM5RoKkpW/rBcuoSZSg==}
+  '@emnapi/core@2.0.0-beta.3':
+    resolution: {integrity: sha512-KA+gOBtbifRATmUa/Gpf5C2B2EJ0r4brHUT3XSgACeHREcuiObXH56xd+B3fFsEFbUT04VBEe6MuZiCtMp0tQg==}
 
-  '@emnapi/runtime@1.11.3':
-    resolution: {integrity: sha512-Xz4Tpyki7XyrpbUK1jR1AhdAdaXyhhY4lZ3neLodmhpuWfy2PAQN5B46sAiU4liOXGLkHypn/qU+jvfWSCYYLA==}
+  '@emnapi/runtime@2.0.0-beta.3':
+    resolution: {integrity: sha512-ayb/PyyLzpwRyFVxeC0uoEHu59QlB1iWGcGsOpXQcaB/Dc+uGfBmNmpCHp3HmTT0t8lSsMmg3j7+tdJW/TlHjQ==}
 
-  '@emnapi/wasi-threads@1.2.3':
-    resolution: {integrity: sha512-ELEBe8PsLvvJ6QMr0zLt8ffvOHW/dc1m3CEzNMg7aJUv3bMaoDtw2TXyDAwkYBuroxxuHEwhRTLJSe5sya547g==}
+  '@emnapi/wasi-threads@2.2.0':
+    resolution: {integrity: sha512-JP7OYH38Q7+pyTAe14raZHLQIK7BDKbdwji+Xi3pcd/6QkJYQH3SX4wu6EplGrGJWRepoNzedfm0G3B9Z4e9Rw==}
 
   '@gar/promise-retry@1.0.3':
     resolution: {integrity: sha512-GmzA9ckNokPypTg10pgpeHNQe7ph+iIKKmhKu3Ob9ANkswreCx7R3cKmY781K8QK3AqVL3xVh9A42JvIAbkkSA==}
@@ -248,16 +248,13 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@lynx-js/cache-events-webpack-plugin@0.2.3':
-    resolution: {integrity: sha512-uCqyb7bAuD2b5+zf9MZYDZu1xsVlBmBxDuWAyYxXeWPToo+8mGP3jOMUHcXT9Xp50qb0pIGVPByAwYV084VLwg==}
+  '@lynx-js/cache-events-webpack-plugin@0.2.4':
+    resolution: {integrity: sha512-Kfaxl69phm91gyNmtt+WY2tegCGqZIqWx71YG+DlCCIVpf9wz1/Jil12z6bPD5IScCagVDiYLwQcUrvM6uB/5Q==}
     engines: {node: '>=18'}
 
   '@lynx-js/chunk-loading-webpack-plugin@0.4.3':
     resolution: {integrity: sha512-/eCOpMxk+5c8UQErGYcxHf12BBhy+3AmHM9+FvK5XwcxCh3co/k77f6RbxENowgwE55Ukc0mNosEh0lfrDJ3bQ==}
     engines: {node: '>=18'}
-
-  '@lynx-js/css-serializer@0.1.6':
-    resolution: {integrity: sha512-AgYrhsNljp+xBqO2UUGFTfHR+zPBiH9XE8eD13PDkcTDXWA9uKE/cZ6glZUE3Ze0lUDEtp0cSPCOVlHTMEyKIg==}
 
   '@lynx-js/css-serializer@0.1.9':
     resolution: {integrity: sha512-O4wthGp3eBcE9mX+A7Ojla8mRJwucBhRJthEha5dgtvBfcx+P8GI6A0VvhvNwjclTaLnqNNbBRd+ClJQtirptA==}
@@ -275,6 +272,9 @@ packages:
     resolution: {integrity: sha512-3N+Wgc/kIc4/aG5KpdPWKsC9MsNngygeyg9JS6IOayS8AQJ37xjVEzlz1U3aYzT9al0RJKL7w4poa0tGaXBv1g==}
     engines: {node: '>=18'}
     hasBin: true
+
+  '@lynx-js/lynx-xml@0.1.0':
+    resolution: {integrity: sha512-KhqDDESMetR3JjssOBf1oVXG5IcyyGRtwjXuxyRSmkps7VQSenGISIl5vl+Rb9k+p9wSK58zeAzh0g9pWYioPA==}
 
   '@lynx-js/lynxtron-dev-plugins@0.0.31':
     resolution: {integrity: sha512-kMTPosqNdC7q2xUcwIz1oQLDxHBXWR55gf2n2ZhBeRYAZftZR2Y+ejjty/+4J5L8fUYbtUwHxtFsNDdPdOyRcA==}
@@ -308,8 +308,8 @@ packages:
     engines: {node: ^22.18.0 || ^24.0.0 || ^26.0.0}
     hasBin: true
 
-  '@lynx-js/react@0.125.0':
-    resolution: {integrity: sha512-pZtToBXS9btDdxcKMRQYah5URQSKYN2ca4BsKog8QZMLeMCA6FGZzdhfroMxTbjMZkhrFfi9X9G4cD9OYfgTPg==}
+  '@lynx-js/react@0.129.5':
+    resolution: {integrity: sha512-qkmiuBX0BPzVY4KetNcxqJe6e9c7u7ltzPLUkF0YBcyM1oWO4Cu7H3tkaX6PU8sA2U0S9X/Qq81QneC90JzhZA==}
     peerDependencies:
       '@lynx-js/types': '*'
       '@types/react': ^18 || ^19.0.0
@@ -317,8 +317,8 @@ packages:
       '@lynx-js/types':
         optional: true
 
-  '@lynx-js/rsbuild-plugin@0.1.6':
-    resolution: {integrity: sha512-KDrBigBGhGdoo6fX3X94uhfDS3sw7jUySKiOf7MB31UInanCnn6eGKUwyRaenpkogcl4yYXYzZk/Q97c06l7eQ==}
+  '@lynx-js/rsbuild-plugin@0.2.0':
+    resolution: {integrity: sha512-4GWdL5ST7KYC55xN/1ALPmqtKoyZKgkuHMkQXOo3gdL9tMPEFhnROdad4iCA84yGr8xRlLBrWvOtIMk6XtrYnA==}
     engines: {node: '>=18'}
     peerDependencies:
       '@rsbuild/core': ^2.0.0
@@ -335,41 +335,22 @@ packages:
     peerDependencies:
       tailwindcss: ^3.4.0
 
-  '@lynx-js/tasm@0.0.39':
-    resolution: {integrity: sha512-FNIV6Cc2K0wCKOHVMfpr3M6kpIZqHHNI02GpVl+h0ClyyK44jxEO+lf58gLFD5E3o0hJ1cp3H2OBIxSUJGkPDw==}
-    hasBin: true
-
   '@lynx-js/tasm@0.0.49':
     resolution: {integrity: sha512-sI+xmLXaMvXWFN5n47kYNHFEMIEpkrz/bVvU2GwvhB26lXfYPdSNedE3bh85vfW/vAmYsB/TbKwtiNhXgN3LDw==}
     hasBin: true
 
-  '@lynx-js/template-webpack-plugin@0.13.0':
-    resolution: {integrity: sha512-x2PljSowjfdLmu06bsvaMpJ7uQ2Yo4x1+/RAqFdAvEet08VPCZQ8Vq6zMgVul4vxhHeajH6xYMpfw3HS98uLDg==}
-    engines: {node: ^18.14 || >=19.4}
-
-  '@lynx-js/template-webpack-plugin@0.16.8':
-    resolution: {integrity: sha512-fVvbYBxV5ybWy2vb6qP//ZrlhuO6mo/0yz43hmaYRU5UQwiZC8L59FhlRNbm2btJRXZLYBXYG7582YVhWnfxMA==}
+  '@lynx-js/template-webpack-plugin@0.16.10':
+    resolution: {integrity: sha512-e6eqtN/rW3HJ7FYz/5BGQ70zLOTTCdJ0Q/bCJjLu5RkcPSKBKB0fiPq21O/DG7dDKxEp3e2JoVJ/d384QPuL7A==}
     engines: {node: ^18.14 || >=19.4}
 
   '@lynx-js/types@4.3.0':
     resolution: {integrity: sha512-R/vx25411wKgbs2yO8XX1cvlpzcLmyK1JaTgN1fXz1p0hgn/X+W73/XJKU98HvD05A16mI5jwRl7Nx3H2po8mw==}
 
-  '@lynx-js/web-core@0.22.2':
-    resolution: {integrity: sha512-pJY0/h/7GcP6O2NYAwpTXe8ZT5tAq91aECSvRcAyvS/7YCW/3JMYuOtZLgOfF+Nan45PjSMVLn5NmLx9cSRj7Q==}
-    peerDependencies:
-      '@lynx-js/css-serializer': 0.1.6
-      '@lynx-js/lynx-core': 0.1.4
-      tslib: ^2.5.0
-    peerDependenciesMeta:
-      '@lynx-js/css-serializer':
-        optional: true
-      '@lynx-js/lynx-core':
-        optional: true
-      tslib:
-        optional: true
+  '@lynx-js/types@4.4.2':
+    resolution: {integrity: sha512-49D+lpAk3Vl1jeaowMvsVvPVrjFZS7WSCobKlrY41jtckr8+aPO+bMrdu04qtH+Oe4mzX5Ni+86ABzLPjlE6TA==}
 
-  '@lynx-js/web-core@0.26.8':
-    resolution: {integrity: sha512-Dx0efuhPFSUxMTsfUwcFdMji0oDsQ7VUF9OT6mV+YSIIyCrjvMMq3DUltaN1SPRfUGFybNu1+DS54WtR06RUhg==}
+  '@lynx-js/web-core@0.27.0':
+    resolution: {integrity: sha512-hYX7XHwTklqTumebwZSfe2VybxHseHXM8qsDHljuiLIauIMh0sp1zps1j8mY239gpDQNKInP5eHO6IbSixZucw==}
     peerDependencies:
       '@lynx-js/animax': 0.1.0-alpha.0
       '@lynx-js/lynx-core': 0.1.4
@@ -382,31 +363,19 @@ packages:
       tslib:
         optional: true
 
-  '@lynx-js/web-elements@0.12.18':
-    resolution: {integrity: sha512-Zi3gFqpMvUvIClU6PZkjeer8wIeWubFdssouGSs81hn98xxgkm4f2tVBoEp16QudcT8bzEZUJUwEGdPixb0xiw==}
+  '@lynx-js/web-elements@0.12.20':
+    resolution: {integrity: sha512-lY1KyCeM38GBzG2CuI58G7hWpNJFU8tHVGaNR+tRhAfqqoCEwKKFVa7yYNtCynKt/IPpCvFcc44wuRILIsrTiA==}
     peerDependencies:
       tslib: ^2.5.0
 
-  '@lynx-js/web-elements@0.12.6':
-    resolution: {integrity: sha512-JcavrTn9SeapEEGS9uqsCrFZK1hJDgeblT6kewG+LijWu5r4YkZw7yGCvInLH9qhFAablJQ+EZHpwa91GAT2dw==}
-    peerDependencies:
-      tslib: ^2.5.0
+  '@lynx-js/web-rsbuild-server-middleware@0.26.9':
+    resolution: {integrity: sha512-5CAwfH/lSJZeVIcw5EB6CnZbP8sUNiGOoC0NIiXiqSegt1dEcnHUe65FZP7deBEind8hr1YuJwtwXWWaANbCZA==}
 
-  '@lynx-js/web-rsbuild-server-middleware@0.26.5':
-    resolution: {integrity: sha512-1peFmZrENvU2Ui4YuEKKxw1Frs0FRRLPlAM9eaRt2Qp9fNdooO1CFx2pAwUXSXo4uWzmn+YUrWcBkhLiMpdbZA==}
-
-  '@lynx-js/web-worker-rpc@0.22.2':
-    resolution: {integrity: sha512-YQmh+RarVbpfrNTJT2NN1VamFFLKvoVmXCqO1STsMIdubO2MS9T1eBAbXTxkEWe6SSdYKFMcdJZIzkd0bEoWCA==}
-
-  '@lynx-js/web-worker-rpc@0.26.8':
-    resolution: {integrity: sha512-+TDMTL8zm/x773l+5sWys6f7/yFEb4kHzNvuDftb+mCFryHmxOnbZekIz91kodU9WGJKz+ICCoOtGgxLvCV9cA==}
+  '@lynx-js/web-worker-rpc@0.27.0':
+    resolution: {integrity: sha512-2Ni7DGNE9QvaCiMkUFSFslNlW4O3A9/T7RKChF5nCmGrPjF2DzpuGrrnlNgQYxugfBrYFelIxGoDFU/dcZqlJw==}
 
   '@lynx-js/webpack-dev-transport@0.4.1':
     resolution: {integrity: sha512-uur7+ZwmBfH9LcHdw8lnPYG8E1pa9Ux/Mon6gp+LBthd3sBjEkjkR+i0nOMISiPVx+fiWU5Ilksmx0H5wikEwQ==}
-    engines: {node: '>=18'}
-
-  '@lynx-js/webpack-runtime-globals@0.0.7':
-    resolution: {integrity: sha512-HGWCIX8FMeoeCfUZpijrZO20UVp8wVHj7f+aEiMbx94H2iqIVxLzrCLZudBfvo4+WZ3kdgM8CqhU1EERKhLi0w==}
     engines: {node: '>=18'}
 
   '@lynx-js/webpack-runtime-globals@0.0.9':
@@ -417,30 +386,31 @@ packages:
     resolution: {integrity: sha512-yXuMiTALLNvkDz8hG+0KdkBodnyJDvyfr8bdIq6zMP9X8JAoBC/czc1HIhUgYEJ3Zee5F/vGKjNxcoSx2t1E6w==}
     engines: {node: '>=18'}
 
-  '@lynx-solid/compiler@0.1.1':
-    resolution: {integrity: sha512-naIkgO4xnKxg2sj1miHM1xoY0PEd6fYpQ9n04aiiABu81TiMc6cpZz7NORMZXLa1XRh52uR5pOsB5ppe0b513Q==}
+  '@lynx-solid/compiler@0.2.0':
+    resolution: {integrity: sha512-WVRancLWjBvoUI+dJ3tteIvoafTPxuFwAUUJPwF+/NloXlFgKSeVKDxbTz/BxqzmvBkKAddrRklyKr9RSiYfug==}
     engines: {node: '>=22.14.0'}
 
-  '@lynx-solid/plugin@0.1.1':
-    resolution: {integrity: sha512-Gn7m2Pjd7cNbJY4o9YX5WQ48QGKpIYJZYgGgESID3vAn+ItG7VL0Qmo+f79fPI6hoEc1j6lGmKm9zzvmVN4y9Q==}
+  '@lynx-solid/plugin@0.2.0':
+    resolution: {integrity: sha512-JBrrPyNCK/hjLpXcWmjMqIdjBBE7Z3E4QEl5MkEdGSG342qm0R20Nk4XPelLsKpB5S3HJVt93z0ldv++7jhZnA==}
     engines: {node: '>=22.14.0'}
     peerDependencies:
-      '@rsbuild/core': ^2.2.14
-      '@rspack/core': ^2.2.9
-      '@solidjs/signals': ^2.0.0-rc.18
-      solid-js: ^2.0.0-rc.18
+      '@rsbuild/core': ^2.3.2
+      '@rspack/core': ^2.3.2
+      '@solidjs/signals': ^2.0.3
+      solid-js: ^2.0.3
 
-  '@lynx-solid/runtime@0.1.1':
-    resolution: {integrity: sha512-z3MJRjL3eUusXhKrSyfB8Zfqb35TjF1IkGvOXnlMSU6NX53eUw1p2gmioIy1pprt5jbsGnUKh4nFI/IAltOs2g==}
+  '@lynx-solid/runtime@0.2.0':
+    resolution: {integrity: sha512-AOXb9CVANktN32X79JDFAzMlAF+Z5xd+X6CP/aCUwUSPfUTfGqsGJUPueKCcvIbhg9SUl/6+GuiDIy1j2mfsVA==}
     engines: {node: '>=22.14.0'}
     peerDependencies:
-      solid-js: ^2.0.0-rc.18
+      solid-js: ^2.0.3
 
-  '@napi-rs/wasm-runtime@1.1.6':
-    resolution: {integrity: sha512-ZLv/JdUfkvOy9eCnnBaGfiO+XimbjebAeO+MRQqD/B+FR1tnRN0tpKSJHRbE8sFfS6aqsXZ67TQjfwfsxULVbg==}
+  '@napi-rs/wasm-runtime@1.2.7':
+    resolution: {integrity: sha512-zJccwplOAbgfZju95IUHazLnx9RAPtPN2YGJXI6UbrgeaR9QfPjGrQL6ERkSAtnVCA4Q+83ApGyaX5zdpCaKkQ==}
+    engines: {node: ^20.19.0 || ^22.13.0 || >=23.5.0}
     peerDependencies:
-      '@emnapi/core': ^1.7.1
-      '@emnapi/runtime': ^1.7.1
+      '@emnapi/core': ^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3
+      '@emnapi/runtime': ^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3
 
   '@nodelib/fs.scandir@2.1.5':
     resolution: {integrity: sha512-vq24Bq3ym5HEQm2NKCr3yXDwjc7vTsEThRDnkp2DK9p1uqLR+DHurm/NOTo0KG7HYHU7eppKZj3MyqYuMBf62g==}
@@ -503,8 +473,8 @@ packages:
     resolution: {integrity: sha512-mGUWr1uMnf0le2TwfOZY4SFxZGXGfm4Jtay/nwAa2FLNAKXUoUwaGwBMNH36UHPtinWfTSJ3nqFQr0091CxVGg==}
     engines: {node: ^20.17.0 || >=22.9.0}
 
-  '@rsbuild/core@2.2.14':
-    resolution: {integrity: sha512-HNzuviBQuaPn24ltmlW0BwwB9YclY9sFz847Qyh8CeTtLLkfznmkSMeXeUHSTcZC22gveRKkut7iLjI1HPzCjw==}
+  '@rsbuild/core@2.3.2':
+    resolution: {integrity: sha512-1mjHhBYX1Z+knee55SV/+6KsEVmdjEQ1h73VzXUQYD+sfncuN+6+duVx7nYYVXz1zBP4QfpQt+74gTNAxKz+Hg==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
     peerDependencies:
@@ -521,88 +491,88 @@ packages:
       '@rsbuild/core':
         optional: true
 
-  '@rspack/binding-darwin-arm64@2.2.9':
-    resolution: {integrity: sha512-aIHkk/wngpwgWkwVQFz2AIkmG9WpWtWlkqy4BlYhs5a7l9z0BrB0kXnUb6VSbqZ7Tc3cRepKw7ipkGjKa8KKXw==}
+  '@rspack/binding-darwin-arm64@2.3.6':
+    resolution: {integrity: sha512-8IRUGkXoVQrSgSwhmnvSD/DLHzF1h2h+rC6I4UrojdJxHAzVi/mHcDAK8/SDB8dO96YUx+y0HdsoqK5SyrQs9w==}
     cpu: [arm64]
     os: [darwin]
 
-  '@rspack/binding-darwin-x64@2.2.9':
-    resolution: {integrity: sha512-QtUS7lyOE5oxdMm7RH/Fw176jqwdHiTW2qEsmbdCYzPw3t7QkmI5ohoyiuxOp3czJfaayXP6bVyvm2FqqnWPAw==}
+  '@rspack/binding-darwin-x64@2.3.6':
+    resolution: {integrity: sha512-E4Zc0U1LB0HNgH/fqljFDunrKq4/Xp/IsaMuGg5Sqkv0yFKDLQ3hJRCem8qBrcEFYeFCDrwN37ydYot1fgAoPg==}
     cpu: [x64]
     os: [darwin]
 
-  '@rspack/binding-linux-arm64-gnu@2.2.9':
-    resolution: {integrity: sha512-GMKxtBJAMoqBPqXZVi0QanDkneWwgiKRpTgHW/pbKPY/2XMfZJ98thm4YlATO18XZJ2KET+GfsNfaf1o5Y+aaA==}
+  '@rspack/binding-linux-arm64-gnu@2.3.6':
+    resolution: {integrity: sha512-vDy9qrdnvRco45nay7atfcVJpnVtOItpxOKxAcSOsxH/fYWcZ7ia5/UCsm4hioXN1KmHBGCFteIkNH1QhyxgGQ==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@rspack/binding-linux-arm64-musl@2.2.9':
-    resolution: {integrity: sha512-aW3fcM64R5mY2+ym6Q8okAo/pcVIjAliqxFOc9lf9hCyS7hHaabWo30smeMX3neEjsqw+iyNbzWMuH0G5AugTw==}
+  '@rspack/binding-linux-arm64-musl@2.3.6':
+    resolution: {integrity: sha512-ZrfqhfaiF02amSn/Azr20wXzS0M5FKYVhrc2mOBxaBubjcZWTc04QAThOqZy48HQQH0zo4lIpOzZC8kkNp49Dg==}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@rspack/binding-linux-ppc64-gnu@2.2.9':
-    resolution: {integrity: sha512-dVEiyZdANq+g/qugI64vKnxO+PCVicidu/GQ6sO0QEWGVzdSUbxHztHviSnMwdvRs6OLrN7Lwhaw536hJ/cU8w==}
+  '@rspack/binding-linux-ppc64-gnu@2.3.6':
+    resolution: {integrity: sha512-YnbZBGikzazhwlgSts55Kcym60VWL3koclxdJ1Gd0ymuwt+8c6cwADqNx4/emJTAB1ZQTwunaEM4RTXYXe6nRw==}
     cpu: [ppc64]
     os: [linux]
     libc: [glibc]
 
-  '@rspack/binding-linux-riscv64-gnu@2.2.9':
-    resolution: {integrity: sha512-uBHWmfMm502145le0EUOsBoV6bJ9XA5s3NQLL4smSMoSEuMbNrRhqDJ2+B1u8aXVfjfhxCPyNlMDmgbsdVaO0Q==}
+  '@rspack/binding-linux-riscv64-gnu@2.3.6':
+    resolution: {integrity: sha512-7VPwjwU0IA9NpQpB/1dT825t6hPrzkv5pFPEpc1Gd4A6Ot2Y8TLaZBvj4ysiJfEbRpcq2AqLwb9ATO2cH99tPw==}
     cpu: [riscv64]
     os: [linux]
     libc: [glibc]
 
-  '@rspack/binding-linux-riscv64-musl@2.2.9':
-    resolution: {integrity: sha512-MR7e6PP7KcG3jHYWznk17npBBvjUXQg7qQbS+yrAu0R3p/27wLp+aP5m/zk4ev1Iq93ccIBIAGVRGA3v1fSKew==}
+  '@rspack/binding-linux-riscv64-musl@2.3.6':
+    resolution: {integrity: sha512-tjIFSjsPnPwFrCuCeaEyLC+IPzHWu7xixZyEk7f1hqpn2rXc6EEvI3IgPqv0/FKAQRkMLWT6j33IXSq8vjMZwA==}
     cpu: [riscv64]
     os: [linux]
     libc: [musl]
 
-  '@rspack/binding-linux-s390x-gnu@2.2.9':
-    resolution: {integrity: sha512-Tc9Nuv7XvkrAG79Ps/6F7vT4bxZqiaiQ3Rd3BidKUjVYiwTPJogk1W3gPXp7Lw+AMoN/dY63W22bMJ7Oh0FeZw==}
+  '@rspack/binding-linux-s390x-gnu@2.3.6':
+    resolution: {integrity: sha512-2ftWvmABqb8UIqJf4M0hI/+qP8+sQlojnnSiu/Vhw3++BzY/e2EjQrdYgX3Vs36//ylZFWiQLFmGobIL+GvftQ==}
     cpu: [s390x]
     os: [linux]
     libc: [glibc]
 
-  '@rspack/binding-linux-x64-gnu@2.2.9':
-    resolution: {integrity: sha512-xQYhQwC8q3mSCzHV+yi76Gt2Lt9BhnmeJnQgXGjuhyvjZWBB9jFNp9Uj6umun7tlMliMRhoqTesqvK4Vo/kkcQ==}
+  '@rspack/binding-linux-x64-gnu@2.3.6':
+    resolution: {integrity: sha512-yRC5YFn+upPZAN9Uy+F/+9mNWL+9MeSSDfqPWhp/qmuT/1QqhwU7aEhgLP8zMhEZ1oI+TF58uTTWE12n8t46Ng==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@rspack/binding-linux-x64-musl@2.2.9':
-    resolution: {integrity: sha512-FfEYdFhOd1nZL+U/up8nlbcRTTyWX4ohXUQcApQMYKIZoR1EJ0g/oBhS915+TSray0DchA+NT6yVL1sqWJOFaQ==}
+  '@rspack/binding-linux-x64-musl@2.3.6':
+    resolution: {integrity: sha512-5T5N1QFxCVsz0ZCBvxh5fE2GnxiXCJeoQSLRIFn3NdWHRWlXwT0V17UTnWakeVbRw5x9DTJA2MKmpV+Kuwlp0w==}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@rspack/binding-wasm32-wasi@2.2.9':
-    resolution: {integrity: sha512-+29JEBiUi2TMDOGYmT3Tm3JGk3f19+CbjxNEt1bVreR8axuZZj+wOSwB/sx85lKQkL5fuNPh0BhOZ7cdkDxQpA==}
+  '@rspack/binding-wasm32-wasi@2.3.6':
+    resolution: {integrity: sha512-mpCspU6YHVtbP2XR7kX015Ko6fxZ8pm3uSLWBhlQGNK5EWdm0A8VNuhVX5ggSxRywV0YsuQ9vBRQJLCXraa/qg==}
     cpu: [wasm32]
 
-  '@rspack/binding-win32-arm64-msvc@2.2.9':
-    resolution: {integrity: sha512-x/BDAwQCkR+ANWAAWV+15PFWuae2z9DzL+QcVeb+5taOri+tHa/iQdG8e3GJ60d0amsR+u9BJ2CBtJLK1fQkxw==}
+  '@rspack/binding-win32-arm64-msvc@2.3.6':
+    resolution: {integrity: sha512-StfLoBIS1yJbAdeiQOYNrgeqVwm2ddtHAKSEX4UbEFR769/WtUcU5awkUO2IQ87SjqifgZ8iIZQijj8cBRd+2g==}
     cpu: [arm64]
     os: [win32]
 
-  '@rspack/binding-win32-ia32-msvc@2.2.9':
-    resolution: {integrity: sha512-i622t0Mom3STiDi8VHLaX62LKwhbT2kg37fKjzv3wQT+9bJvQ/+St6QQzFZg9C7fV53LXqAw8jFi5yIPIjg0Qw==}
+  '@rspack/binding-win32-ia32-msvc@2.3.6':
+    resolution: {integrity: sha512-1YtFfqPnUhYZ7Ja2kaNOkjqaGDXjtuYXRSCK3ESm460dB8UHTOdrngjbITNijLN51ooAEJ/e2uLuCHPkZGp7ZQ==}
     cpu: [ia32]
     os: [win32]
 
-  '@rspack/binding-win32-x64-msvc@2.2.9':
-    resolution: {integrity: sha512-K98FPCAv0VpDPAz5ZqZ0XI1CmdJu9Kw1FmUDl4rN/zQIt9iqYn+Hgxq6Nk6Zx7g938jiG7ABLwITXSIKGbs6aw==}
+  '@rspack/binding-win32-x64-msvc@2.3.6':
+    resolution: {integrity: sha512-bYRnfmwzTrQiVBJ3Zj+Lpr7DIl0OJCefuGn0A92nfjmKWkShNiUnvfUKelNdm8fRozyfv7F8NrUJVWnaKdJy7w==}
     cpu: [x64]
     os: [win32]
 
-  '@rspack/binding@2.2.9':
-    resolution: {integrity: sha512-Y8wDJoRo8n0KXDGq6J3KGVekkUQcOcUHSppMHoJv8JLbNBEsyaaKiDx4ljNTGEDtTON0CRbMEWbSiLRe+bJxOQ==}
+  '@rspack/binding@2.3.6':
+    resolution: {integrity: sha512-pcchxwXZsDy+p0USEqNusOjAESGF52r8Jc5vZRuXQVdvfsxV9N42KTCzkUZhkOW+vWjLMyx4JsuiA7Lm2hKMDw==}
 
-  '@rspack/core@2.2.9':
-    resolution: {integrity: sha512-Tp6/ZdM5UrGB3BeLfvh69l1iX03PZ46IgXjKqubVEuJVAhnOjpshooH/YAxcxR0AymcBLKA997Z4v+LV2aXzCw==}
+  '@rspack/core@2.3.6':
+    resolution: {integrity: sha512-R9LKYXj+MgnIJtQ291c/C5d5g8P49yvqx4GFoL3JbsYQ/IhwILT9nmsJ/LGB/FUMq2Suz2nlmOzP7i+9piT1xg==}
     engines: {node: ^20.19.0 || >=22.12.0}
     peerDependencies:
       '@module-federation/runtime-tools': ^0.24.1 || ^2.0.0
@@ -613,11 +583,8 @@ packages:
       '@swc/helpers':
         optional: true
 
-  '@rspack/lite-tapable@1.1.0':
-    resolution: {integrity: sha512-E2B0JhYFmVAwdDiG14+DW0Di4Ze4Jg10Pc4/lILUrd5DRCaklduz2OvJ5HYQ6G+hd+WTzqQb3QnDNfK4yvAFYw==}
-
-  '@rspack/lite-tapable@1.1.5':
-    resolution: {integrity: sha512-uzB782zJbFTM3ta+e2Glikx36dca/6Y+DXyvFN+wb0Tx5ItIW+g03A0t3amP3LGzPHSkb0k81VHCm4jxLQwfag==}
+  '@rspack/lite-tapable@1.3.0':
+    resolution: {integrity: sha512-YQLaGRltBp5wzh9ee7PMmh1pErbx0E3zDlfO4K3iQpsEcJcBcgj3+9gq6/wqB/zbXbluoWoRCvL+odkft/Qt3A==}
 
   '@sigstore/bundle@4.0.0':
     resolution: {integrity: sha512-NwCl5Y0V6Di0NexvkTqdoVfmjTaQwoLM236r89KEojGmq/jMls8S+zb7yOwAPdXvbwfKDlP+lmXgAL4vKSQT+A==}
@@ -646,15 +613,15 @@ packages:
   '@sinclair/typebox@0.34.52':
     resolution: {integrity: sha512-XiMQh7qqVlxZzcVD+kkGMNGMzcTrDMLWI7S4x7z1MkCkbDPrekpZXEUK0eZqZFMuHQg2a2DZOcDIh9o5v3Gonw==}
 
-  '@solidjs/signals@2.0.0-rc.18':
-    resolution: {integrity: sha512-pzYahnM93EpDN4xZF1EefdjPE6Buuu/90/kiaLOjUFhPd3H0W6J9R8lIF+kkD1Z78LW1OTHciRY5MCqpYj5iSQ==}
+  '@solidjs/signals@2.0.3':
+    resolution: {integrity: sha512-M6+kiJflqSvJRHRcmdsdIXpPLPkQrY817zWKKfxZ3z3ZRE5eEtddtWPrDXY4IM1Wz3zAqG+3Fx/HQIkAtpRwnA==}
     engines: {node: '>=22.12.0'}
 
-  '@solidjs/universal@2.0.0-rc.18':
-    resolution: {integrity: sha512-wM9/znJ76pB6EVZR3KIkO87mdHIftCDs7opNDRXaUcaSf1/IN09CXPI6PmcgMqgUcCoNHsZMVsEcAN64IpWHrw==}
+  '@solidjs/universal@2.0.3':
+    resolution: {integrity: sha512-WovRaLg0lDjPIZ+hRBg30rqx8O8fjxM89k0W2FL+EdEiKcFo24Txon4lOvV7jVI8ylX5cLi34HLHUX0rmj1Xrw==}
     engines: {node: '>=22.12.0'}
     peerDependencies:
-      solid-js: ^2.0.0-rc.18
+      solid-js: ^2.0.3
 
   '@swc/helpers@0.5.24':
     resolution: {integrity: sha512-6tcXo4kA8HgGO7AVmawB57RYi/piBPYVHVcO6dXjX+SZw8GoHmi262sp4v2Ha2kNP9Cx84qei27yT+fjS1lxgg==}
@@ -800,9 +767,6 @@ packages:
 
   arg@5.0.2:
     resolution: {integrity: sha512-PYjyFOLKQ9y57JvQ6QLo8dAgNqswh8M1RMJYdQduT6xbWSgK36P/Z/v+p888pM69jMMfS8Xd8F6I1kQ/I9HUGg==}
-
-  argparse@2.0.1:
-    resolution: {integrity: sha512-8+9WqebbFzpX9OR+Wa6O29asIogeRMzcGtAINdpMHHyAg10f05aSFVBbcEqGf/PXw1EjAZ+q2/bEBg3DvurK3Q==}
 
   argparse@3.0.4:
     resolution: {integrity: sha512-fwWK3Zq22l4XJJjx5mcBHGikIk+hJqO+32dPm0Jur7+rtG5x1scOjSfdT9ZKeWHPpsya/l0HHK4tDImBkTrtvA==}
@@ -1496,9 +1460,6 @@ packages:
   lines-and-columns@1.2.4:
     resolution: {integrity: sha512-7ylylesZQ/PV29jhEDl3Ufjo6ZX7gCqJr5F7PKrqc93v7fzSymt1BpwEU8nAUXs8qzzvqhbjhK5QZg6Mt/HkBg==}
 
-  linkify-it@5.0.2:
-    resolution: {integrity: sha512-ONTm2jCMAVZjgQa/Fy1kScXsuOoF5NPTsoFBdE1KVIZ2vAh/r9+Bqo+0jINCBYnavTPQZz38QzFTme79ENoN3Q==}
-
   linkify-it@6.1.0:
     resolution: {integrity: sha512-wJ/TwpSDTLepCrQoYWYIExIKg5Zchex2Nn5yk2mFnB+6PtdkHtyLx742md9csRjjOnGkKIS/RrbY7l8D6gT9Vw==}
 
@@ -1521,10 +1482,6 @@ packages:
   make-fetch-happen@15.0.6:
     resolution: {integrity: sha512-Je0fLJ0F5atA7F+eIlLzk+Wkcl57JDf4kf+EW8xiP5E31xOQxkIxTbgf1Oi1Lw9tRI9UEMRdI5Vz2xTzoNU1Jw==}
     engines: {node: ^20.17.0 || >=22.9.0}
-
-  markdown-it@14.3.3:
-    resolution: {integrity: sha512-L//tDAkjTjJCU6pBUSBTgs3Kg4InVaZuUZog/b6V12UKhcDQ7S78877ibbCanRExwPuYP1CZD7Gd2dxSy1GXRg==}
-    hasBin: true
 
   markdown-it@15.0.3:
     resolution: {integrity: sha512-+Az7Ojz3iRGu8KYMvJ6xVhvrxP3eE+vEtJX75Ow88XBpcQNV/0lGX5ZynIIBftREo4DC2jsveAMDaeltmm8QvQ==}
@@ -2008,8 +1965,13 @@ packages:
     resolution: {integrity: sha512-RVHEU9/Pp1Fnjr/MpAJsZoADukCKhfIi15OunEYiGktIkYLkPVvC1sioWolGDS7XByMTx9m/IGbro0Js13zhnQ==}
     engines: {node: ^10 || ^12 || >=14}
 
-  preact@10.29.1-20260519060144-e6da44c:
-    resolution: {integrity: sha512-h2pRrt5oLK9LT1NkjyprtzJij/AdZGvv3CN6B5edL4chixqvITbxoCSdYy667Hl6+uKOBuxmCNZoDddgRfcLnw==}
+  preact@11.0.0-rc.1-20261117064723-40db422:
+    resolution: {integrity: sha512-INm8Fnb+kNjeYxw3TwF/uG7G8HNCFfZaBQk1xHTpw0k9dPcY/04pxXP8b+VawzFxlWbPTa6Abc6c6YEnLLPqGg==}
+    peerDependencies:
+      preact-render-to-string: '>=6.7.0'
+    peerDependenciesMeta:
+      preact-render-to-string:
+        optional: true
     aliasOf: '@lynx-js/internal-preact'
 
   proc-log@6.1.0:
@@ -2122,14 +2084,14 @@ packages:
     resolution: {integrity: sha512-FqlEuoTq/zRmA4Lg6aOqyH3lCHbUtCB0bmHCeFniX2GBdDqMJM3FwdvEhlE5Pim1dlt2FfBdVPmUNNiGhhKqpw==}
     engines: {node: '>=20.0.0'}
 
-  seroval-plugins@1.7.0:
-    resolution: {integrity: sha512-WM4rArfPtLZriTuxC5DBvNulEwAaRcjNe/dkMOEesOcuvXf5nEwKf5Bw3AT92WHohqcc45+57GdtsCuBTI0mjw==}
+  seroval-plugins@1.8.1:
+    resolution: {integrity: sha512-4sKSORDRE0pGQdOzaJidLHCHfAR1vQy4LgUe88Q3osb5pF/vbrrTnkSh6cJtjsoAFB6du+OeGzuiFiAz0hgGjg==}
     engines: {node: '>=20'}
     peerDependencies:
-      seroval: ^1.0
+      seroval: ^1.8.0
 
-  seroval@1.7.0:
-    resolution: {integrity: sha512-FU+LUkmDzWNsJ6oubZFN3dGPKny53DRhPJG6nftEaXDL8MIn19+kEE1Gvc+63Go+qPOwVUlKIdKhsu2HN6tksw==}
+  seroval@1.8.5:
+    resolution: {integrity: sha512-irQd4C+TzC1r9C1I7+O8mPwCW3FJPDqqRBCz/XamXfDu4M2cheeonpVjZeOD9T0hi7WeQez6J3g0TB1eo5SJjA==}
     engines: {node: '>=20'}
 
   set-function-length@1.2.2:
@@ -2191,8 +2153,8 @@ packages:
     resolution: {integrity: sha512-2H/uQ7+SNP0hK16RorTak0mWrFoqo4AnAVGSUl2dT07obgWdWt9grml+VDl1LklgUOPWM4Abo0u86Cvp8vFjYw==}
     engines: {node: '>= 10.0.0', npm: '>= 3.0.0'}
 
-  solid-js@2.0.0-rc.18:
-    resolution: {integrity: sha512-g4KjUQUjfqvqHYnBddN5nVAF7DFcDjtuH+NeDu/26vx6SlSDiqBJS8jsNag6VpdKAnfK8oLfphogEhXtM4UOyw==}
+  solid-js@2.0.3:
+    resolution: {integrity: sha512-XOHstv+GAJjfcSGZU9xfX5q6Mbqmv72IcdWh2JuMx3KvBbfpQPdy/Yl00A1ouk7A0etjqhNe799CPdr6i7koWg==}
     engines: {node: '>=22.12.0'}
 
   source-map-js@1.2.4:
@@ -2345,9 +2307,6 @@ packages:
     resolution: {integrity: sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw==}
     engines: {node: '>=14.17'}
     hasBin: true
-
-  uc.micro@2.1.0:
-    resolution: {integrity: sha512-ARDJmphmdvUk6Glw7y9DQ2bFkKBHwQHLi2lsaH6PPmz/Ka9sFOBsBluozhDltWmnv9u/cF6Rt87znRTPV+yp/A==}
 
   uc.micro@3.0.0:
     resolution: {integrity: sha512-U3PppEkleoTnIfi8BozMx3yju3qc/L6SwqWo2Sw+54PX+PX0q9I+r1Um5HCmqD7n9VDX5/v3vQH/AjA6deDdtw==}
@@ -2641,20 +2600,20 @@ snapshots:
 
   '@colordx/core@5.8.0': {}
 
-  '@emnapi/core@1.11.3':
+  '@emnapi/core@2.0.0-beta.3':
     dependencies:
-      '@emnapi/wasi-threads': 1.2.3
+      '@emnapi/wasi-threads': 2.2.0
       tslib: 2.9.1
     optionalDependencies:
-      '@emnapi/runtime': 1.11.3
+      '@emnapi/runtime': 2.0.0-beta.3
     optional: true
 
-  '@emnapi/runtime@1.11.3':
+  '@emnapi/runtime@2.0.0-beta.3':
     dependencies:
       tslib: 2.9.1
     optional: true
 
-  '@emnapi/wasi-threads@1.2.3':
+  '@emnapi/wasi-threads@2.2.0':
     dependencies:
       tslib: 2.9.1
     optional: true
@@ -2708,7 +2667,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@lynx-js/cache-events-webpack-plugin@0.2.3':
+  '@lynx-js/cache-events-webpack-plugin@0.2.4':
     dependencies:
       '@lynx-js/webpack-runtime-globals': 0.0.9
 
@@ -2716,26 +2675,24 @@ snapshots:
     dependencies:
       '@lynx-js/webpack-runtime-globals': 0.0.9
 
-  '@lynx-js/css-serializer@0.1.6':
-    dependencies:
-      css-tree: 3.2.1
-
   '@lynx-js/css-serializer@0.1.9':
     dependencies:
       css-tree: 3.2.1
       pathe: 2.0.3
 
-  '@lynx-js/debug-metadata-rsbuild-plugin@0.2.3(@rsbuild/core@2.2.14)':
+  '@lynx-js/debug-metadata-rsbuild-plugin@0.2.3(@rsbuild/core@2.3.2)':
     dependencies:
       '@lynx-js/debug-metadata': 0.1.0
     optionalDependencies:
-      '@rsbuild/core': 2.2.14
+      '@rsbuild/core': 2.3.2
 
   '@lynx-js/debug-metadata@0.1.0': {}
 
-  '@lynx-js/lynxtron-dev-plugins@0.0.31(@rsbuild/core@2.2.14)':
+  '@lynx-js/lynx-xml@0.1.0': {}
+
+  '@lynx-js/lynxtron-dev-plugins@0.0.31(@rsbuild/core@2.3.2)':
     dependencies:
-      '@rsbuild/core': 2.2.14
+      '@rsbuild/core': 2.3.2
       cross-spawn: 7.0.6
 
   '@lynx-js/lynxtron-runtime-darwin-arm64-devtool@0.0.31':
@@ -2763,26 +2720,28 @@ snapshots:
       '@lynx-js/lynxtron-runtime-linux-x64-devtool': 0.0.31
       '@lynx-js/lynxtron-runtime-win32-x64-devtool': 0.0.31
 
-  '@lynx-js/react@0.125.0(@lynx-js/types@4.3.0)(@types/react@19.3.0)':
+  '@lynx-js/react@0.129.5(@lynx-js/types@4.4.2)(@types/react@19.3.0)':
     dependencies:
       '@types/react': 19.3.0
-      preact: 10.29.1-20260519060144-e6da44c
+      preact: 11.0.0-rc.1-20261117064723-40db422
     optionalDependencies:
-      '@lynx-js/types': 4.3.0
+      '@lynx-js/types': 4.4.2
+    transitivePeerDependencies:
+      - preact-render-to-string
 
-  '@lynx-js/rsbuild-plugin@0.1.6(@rsbuild/core@2.2.14)(csso@5.0.5)(svgo@4.1.0)(tslib@2.9.1)(webpack@5.113.0)':
+  '@lynx-js/rsbuild-plugin@0.2.0(@rsbuild/core@2.3.2)(csso@5.0.5)(svgo@4.1.0)(tslib@2.9.1)(webpack@5.113.0)':
     dependencies:
-      '@lynx-js/cache-events-webpack-plugin': 0.2.3
+      '@lynx-js/cache-events-webpack-plugin': 0.2.4
       '@lynx-js/chunk-loading-webpack-plugin': 0.4.3
-      '@lynx-js/debug-metadata-rsbuild-plugin': 0.2.3(@rsbuild/core@2.2.14)
+      '@lynx-js/debug-metadata-rsbuild-plugin': 0.2.3(@rsbuild/core@2.3.2)
       '@lynx-js/runtime-wrapper-webpack-plugin': 0.2.6
-      '@lynx-js/template-webpack-plugin': 0.16.8(tslib@2.9.1)
-      '@lynx-js/web-rsbuild-server-middleware': 0.26.5
+      '@lynx-js/template-webpack-plugin': 0.16.10(tslib@2.9.1)
+      '@lynx-js/web-rsbuild-server-middleware': 0.26.9
       '@lynx-js/webpack-dev-transport': 0.4.1
       '@lynx-js/websocket': 0.0.4
-      '@rsbuild/plugin-css-minimizer': 2.0.1(@rsbuild/core@2.2.14)(csso@5.0.5)(svgo@4.1.0)(webpack@5.113.0)
+      '@rsbuild/plugin-css-minimizer': 2.0.1(@rsbuild/core@2.3.2)(csso@5.0.5)(svgo@4.1.0)(webpack@5.113.0)
     optionalDependencies:
-      '@rsbuild/core': 2.2.14
+      '@rsbuild/core': 2.3.2
     transitivePeerDependencies:
       - '@lynx-js/animax'
       - '@lynx-js/lynx-core'
@@ -2800,32 +2759,16 @@ snapshots:
     dependencies:
       tailwindcss: 3.4.19
 
-  '@lynx-js/tasm@0.0.39': {}
-
   '@lynx-js/tasm@0.0.49': {}
 
-  '@lynx-js/template-webpack-plugin@0.13.0(tslib@2.9.1)':
-    dependencies:
-      '@jridgewell/trace-mapping': 0.3.31
-      '@lynx-js/css-serializer': 0.1.6
-      '@lynx-js/tasm': 0.0.39
-      '@lynx-js/web-core': 0.22.2(@lynx-js/css-serializer@0.1.6)(tslib@2.9.1)
-      '@lynx-js/webpack-runtime-globals': 0.0.7
-      '@rspack/lite-tapable': 1.1.0
-      css-tree: 3.2.1
-      object.groupby: 1.0.3
-      tinypool: 2.2.0
-    transitivePeerDependencies:
-      - '@lynx-js/lynx-core'
-
-  '@lynx-js/template-webpack-plugin@0.16.8(tslib@2.9.1)':
+  '@lynx-js/template-webpack-plugin@0.16.10(tslib@2.9.1)':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       '@lynx-js/css-serializer': 0.1.9
       '@lynx-js/tasm': 0.0.49
-      '@lynx-js/web-core': 0.26.8(tslib@2.9.1)
+      '@lynx-js/web-core': 0.27.0(tslib@2.9.1)
       '@lynx-js/webpack-runtime-globals': 0.0.9
-      '@rspack/lite-tapable': 1.1.5
+      '@rspack/lite-tapable': 1.3.0
       css-tree: 3.2.1
       object.groupby: 1.0.3
       tinypool: 2.2.0
@@ -2837,45 +2780,31 @@ snapshots:
     dependencies:
       csstype: 3.1.3
 
-  '@lynx-js/web-core@0.22.2(@lynx-js/css-serializer@0.1.6)(tslib@2.9.1)':
+  '@lynx-js/types@4.4.2':
     dependencies:
-      '@lynx-js/web-elements': 0.12.6(tslib@2.9.1)
-      '@lynx-js/web-worker-rpc': 0.22.2
-      wasm-feature-detect: 1.10.1
-    optionalDependencies:
-      '@lynx-js/css-serializer': 0.1.6
-      tslib: 2.9.1
+      csstype: 3.1.3
 
-  '@lynx-js/web-core@0.26.8(tslib@2.9.1)':
+  '@lynx-js/web-core@0.27.0(tslib@2.9.1)':
     dependencies:
       '@lynx-js/css-serializer': 0.1.9
-      '@lynx-js/web-elements': 0.12.18(tslib@2.9.1)
-      '@lynx-js/web-worker-rpc': 0.26.8
+      '@lynx-js/lynx-xml': 0.1.0
+      '@lynx-js/web-elements': 0.12.20(tslib@2.9.1)
+      '@lynx-js/web-worker-rpc': 0.27.0
       wasm-feature-detect: 1.10.1
     optionalDependencies:
       tslib: 2.9.1
 
-  '@lynx-js/web-elements@0.12.18(tslib@2.9.1)':
+  '@lynx-js/web-elements@0.12.20(tslib@2.9.1)':
     dependencies:
       dompurify: 3.4.18
       markdown-it: 15.0.3
       tslib: 2.9.1
 
-  '@lynx-js/web-elements@0.12.6(tslib@2.9.1)':
-    dependencies:
-      dompurify: 3.4.18
-      markdown-it: 14.3.3
-      tslib: 2.9.1
+  '@lynx-js/web-rsbuild-server-middleware@0.26.9': {}
 
-  '@lynx-js/web-rsbuild-server-middleware@0.26.5': {}
-
-  '@lynx-js/web-worker-rpc@0.22.2': {}
-
-  '@lynx-js/web-worker-rpc@0.26.8': {}
+  '@lynx-js/web-worker-rpc@0.27.0': {}
 
   '@lynx-js/webpack-dev-transport@0.4.1': {}
-
-  '@lynx-js/webpack-runtime-globals@0.0.7': {}
 
   '@lynx-js/webpack-runtime-globals@0.0.9': {}
 
@@ -2883,7 +2812,7 @@ snapshots:
     dependencies:
       eventemitter3: 5.0.4
 
-  '@lynx-solid/compiler@0.1.1(@lynx-js/types@4.3.0)(@types/react@19.3.0)(supports-color@8.1.1)':
+  '@lynx-solid/compiler@0.2.0(@lynx-js/types@4.4.2)(@types/react@19.3.0)(supports-color@8.1.1)':
     dependencies:
       '@babel/core': 7.29.13(supports-color@8.1.1)
       '@babel/helper-module-imports': 7.29.7(supports-color@8.1.1)
@@ -2892,24 +2821,26 @@ snapshots:
       '@babel/preset-typescript': 7.29.7(@babel/core@7.29.13)(supports-color@8.1.1)
       '@babel/traverse': 7.29.14(supports-color@8.1.1)
       '@babel/types': 7.29.14
-      '@lynx-js/react': 0.125.0(@lynx-js/types@4.3.0)(@types/react@19.3.0)
+      '@lynx-js/react': 0.129.5(@lynx-js/types@4.4.2)(@types/react@19.3.0)
       babel-plugin-transform-async-to-promises: 0.8.18
       html-entities: 2.6.0
+    transitivePeerDependencies:
+      - preact-render-to-string
 
-  '@lynx-solid/plugin@0.1.1(@lynx-js/types@4.3.0)(@rsbuild/core@2.2.14)(@rspack/core@2.2.9(@swc/helpers@0.5.24))(@solidjs/signals@2.0.0-rc.18)(@types/react@19.3.0)(csso@5.0.5)(solid-js@2.0.0-rc.18)(supports-color@8.1.1)(svgo@4.1.0)(tslib@2.9.1)(webpack@5.113.0)':
+  '@lynx-solid/plugin@0.2.0(@lynx-js/types@4.4.2)(@rsbuild/core@2.3.2)(@rspack/core@2.3.6(@swc/helpers@0.5.24))(@solidjs/signals@2.0.3)(@types/react@19.3.0)(csso@5.0.5)(solid-js@2.0.3)(supports-color@8.1.1)(svgo@4.1.0)(tslib@2.9.1)(webpack@5.113.0)':
     dependencies:
-      '@lynx-js/react': 0.125.0(@lynx-js/types@4.3.0)(@types/react@19.3.0)
-      '@lynx-js/rsbuild-plugin': 0.1.6(@rsbuild/core@2.2.14)(csso@5.0.5)(svgo@4.1.0)(tslib@2.9.1)(webpack@5.113.0)
+      '@lynx-js/react': 0.129.5(@lynx-js/types@4.4.2)(@types/react@19.3.0)
+      '@lynx-js/rsbuild-plugin': 0.2.0(@rsbuild/core@2.3.2)(csso@5.0.5)(svgo@4.1.0)(tslib@2.9.1)(webpack@5.113.0)
       '@lynx-js/runtime-wrapper-webpack-plugin': 0.2.6
-      '@lynx-js/template-webpack-plugin': 0.13.0(tslib@2.9.1)
-      '@lynx-solid/compiler': 0.1.1(@lynx-js/types@4.3.0)(@types/react@19.3.0)(supports-color@8.1.1)
-      '@lynx-solid/runtime': 0.1.1(solid-js@2.0.0-rc.18)
-      '@rsbuild/core': 2.2.14
-      '@rspack/core': 2.2.9(@swc/helpers@0.5.24)
-      '@solidjs/signals': 2.0.0-rc.18
+      '@lynx-js/template-webpack-plugin': 0.16.10(tslib@2.9.1)
+      '@lynx-solid/compiler': 0.2.0(@lynx-js/types@4.4.2)(@types/react@19.3.0)(supports-color@8.1.1)
+      '@lynx-solid/runtime': 0.2.0(solid-js@2.0.3)
+      '@rsbuild/core': 2.3.2
+      '@rspack/core': 2.3.6(@swc/helpers@0.5.24)
+      '@solidjs/signals': 2.0.3
       background-only: 0.0.1
       html-entities: 2.6.0
-      solid-js: 2.0.0-rc.18
+      solid-js: 2.0.3
     transitivePeerDependencies:
       - '@lynx-js/animax'
       - '@lynx-js/lynx-core'
@@ -2918,17 +2849,18 @@ snapshots:
       - clean-css
       - esbuild
       - lightningcss
+      - preact-render-to-string
 
-  '@lynx-solid/runtime@0.1.1(solid-js@2.0.0-rc.18)':
+  '@lynx-solid/runtime@0.2.0(solid-js@2.0.3)':
     dependencies:
       '@lynx-js/types': 4.3.0
-      '@solidjs/universal': 2.0.0-rc.18(solid-js@2.0.0-rc.18)
-      solid-js: 2.0.0-rc.18
+      '@solidjs/universal': 2.0.3(solid-js@2.0.3)
+      solid-js: 2.0.3
 
-  '@napi-rs/wasm-runtime@1.1.6(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)':
+  '@napi-rs/wasm-runtime@1.2.7(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3)':
     dependencies:
-      '@emnapi/core': 1.11.3
-      '@emnapi/runtime': 1.11.3
+      '@emnapi/core': 2.0.0-beta.3
+      '@emnapi/runtime': 2.0.0-beta.3
       '@tybys/wasm-util': 0.10.5
     optional: true
 
@@ -3018,19 +2950,19 @@ snapshots:
       node-gyp: 12.4.0
       proc-log: 6.1.0
 
-  '@rsbuild/core@2.2.14':
+  '@rsbuild/core@2.3.2':
     dependencies:
-      '@rspack/core': 2.2.9(@swc/helpers@0.5.24)
+      '@rspack/core': 2.3.6(@swc/helpers@0.5.24)
       '@swc/helpers': 0.5.24
     transitivePeerDependencies:
       - '@module-federation/runtime-tools'
 
-  '@rsbuild/plugin-css-minimizer@2.0.1(@rsbuild/core@2.2.14)(csso@5.0.5)(svgo@4.1.0)(webpack@5.113.0)':
+  '@rsbuild/plugin-css-minimizer@2.0.1(@rsbuild/core@2.3.2)(csso@5.0.5)(svgo@4.1.0)(webpack@5.113.0)':
     dependencies:
       css-minimizer-webpack-plugin: 8.0.0(csso@5.0.5)(svgo@4.1.0)(webpack@5.113.0)
       reduce-configs: 1.1.2
     optionalDependencies:
-      '@rsbuild/core': 2.2.14
+      '@rsbuild/core': 2.3.2
     transitivePeerDependencies:
       - '@parcel/css'
       - '@swc/css'
@@ -3038,78 +2970,76 @@ snapshots:
       - esbuild
       - lightningcss
 
-  '@rspack/binding-darwin-arm64@2.2.9':
+  '@rspack/binding-darwin-arm64@2.3.6':
     optional: true
 
-  '@rspack/binding-darwin-x64@2.2.9':
+  '@rspack/binding-darwin-x64@2.3.6':
     optional: true
 
-  '@rspack/binding-linux-arm64-gnu@2.2.9':
+  '@rspack/binding-linux-arm64-gnu@2.3.6':
     optional: true
 
-  '@rspack/binding-linux-arm64-musl@2.2.9':
+  '@rspack/binding-linux-arm64-musl@2.3.6':
     optional: true
 
-  '@rspack/binding-linux-ppc64-gnu@2.2.9':
+  '@rspack/binding-linux-ppc64-gnu@2.3.6':
     optional: true
 
-  '@rspack/binding-linux-riscv64-gnu@2.2.9':
+  '@rspack/binding-linux-riscv64-gnu@2.3.6':
     optional: true
 
-  '@rspack/binding-linux-riscv64-musl@2.2.9':
+  '@rspack/binding-linux-riscv64-musl@2.3.6':
     optional: true
 
-  '@rspack/binding-linux-s390x-gnu@2.2.9':
+  '@rspack/binding-linux-s390x-gnu@2.3.6':
     optional: true
 
-  '@rspack/binding-linux-x64-gnu@2.2.9':
+  '@rspack/binding-linux-x64-gnu@2.3.6':
     optional: true
 
-  '@rspack/binding-linux-x64-musl@2.2.9':
+  '@rspack/binding-linux-x64-musl@2.3.6':
     optional: true
 
-  '@rspack/binding-wasm32-wasi@2.2.9':
+  '@rspack/binding-wasm32-wasi@2.3.6':
     dependencies:
-      '@emnapi/core': 1.11.3
-      '@emnapi/runtime': 1.11.3
-      '@napi-rs/wasm-runtime': 1.1.6(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)
+      '@emnapi/core': 2.0.0-beta.3
+      '@emnapi/runtime': 2.0.0-beta.3
+      '@napi-rs/wasm-runtime': 1.2.7(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3)
     optional: true
 
-  '@rspack/binding-win32-arm64-msvc@2.2.9':
+  '@rspack/binding-win32-arm64-msvc@2.3.6':
     optional: true
 
-  '@rspack/binding-win32-ia32-msvc@2.2.9':
+  '@rspack/binding-win32-ia32-msvc@2.3.6':
     optional: true
 
-  '@rspack/binding-win32-x64-msvc@2.2.9':
+  '@rspack/binding-win32-x64-msvc@2.3.6':
     optional: true
 
-  '@rspack/binding@2.2.9':
+  '@rspack/binding@2.3.6':
     optionalDependencies:
-      '@rspack/binding-darwin-arm64': 2.2.9
-      '@rspack/binding-darwin-x64': 2.2.9
-      '@rspack/binding-linux-arm64-gnu': 2.2.9
-      '@rspack/binding-linux-arm64-musl': 2.2.9
-      '@rspack/binding-linux-ppc64-gnu': 2.2.9
-      '@rspack/binding-linux-riscv64-gnu': 2.2.9
-      '@rspack/binding-linux-riscv64-musl': 2.2.9
-      '@rspack/binding-linux-s390x-gnu': 2.2.9
-      '@rspack/binding-linux-x64-gnu': 2.2.9
-      '@rspack/binding-linux-x64-musl': 2.2.9
-      '@rspack/binding-wasm32-wasi': 2.2.9
-      '@rspack/binding-win32-arm64-msvc': 2.2.9
-      '@rspack/binding-win32-ia32-msvc': 2.2.9
-      '@rspack/binding-win32-x64-msvc': 2.2.9
+      '@rspack/binding-darwin-arm64': 2.3.6
+      '@rspack/binding-darwin-x64': 2.3.6
+      '@rspack/binding-linux-arm64-gnu': 2.3.6
+      '@rspack/binding-linux-arm64-musl': 2.3.6
+      '@rspack/binding-linux-ppc64-gnu': 2.3.6
+      '@rspack/binding-linux-riscv64-gnu': 2.3.6
+      '@rspack/binding-linux-riscv64-musl': 2.3.6
+      '@rspack/binding-linux-s390x-gnu': 2.3.6
+      '@rspack/binding-linux-x64-gnu': 2.3.6
+      '@rspack/binding-linux-x64-musl': 2.3.6
+      '@rspack/binding-wasm32-wasi': 2.3.6
+      '@rspack/binding-win32-arm64-msvc': 2.3.6
+      '@rspack/binding-win32-ia32-msvc': 2.3.6
+      '@rspack/binding-win32-x64-msvc': 2.3.6
 
-  '@rspack/core@2.2.9(@swc/helpers@0.5.24)':
+  '@rspack/core@2.3.6(@swc/helpers@0.5.24)':
     dependencies:
-      '@rspack/binding': 2.2.9
+      '@rspack/binding': 2.3.6
     optionalDependencies:
       '@swc/helpers': 0.5.24
 
-  '@rspack/lite-tapable@1.1.0': {}
-
-  '@rspack/lite-tapable@1.1.5': {}
+  '@rspack/lite-tapable@1.3.0': {}
 
   '@sigstore/bundle@4.0.0':
     dependencies:
@@ -3141,11 +3071,11 @@ snapshots:
 
   '@sinclair/typebox@0.34.52': {}
 
-  '@solidjs/signals@2.0.0-rc.18': {}
+  '@solidjs/signals@2.0.3': {}
 
-  '@solidjs/universal@2.0.0-rc.18(solid-js@2.0.0-rc.18)':
+  '@solidjs/universal@2.0.3(solid-js@2.0.3)':
     dependencies:
-      solid-js: 2.0.0-rc.18
+      solid-js: 2.0.3
 
   '@swc/helpers@0.5.24': {}
 
@@ -3310,8 +3240,6 @@ snapshots:
       picomatch: 2.3.2
 
   arg@5.0.2: {}
-
-  argparse@2.0.1: {}
 
   argparse@3.0.4: {}
 
@@ -4087,10 +4015,6 @@ snapshots:
 
   lines-and-columns@1.2.4: {}
 
-  linkify-it@5.0.2:
-    dependencies:
-      uc.micro: 2.1.0
-
   linkify-it@6.1.0:
     dependencies:
       uc.micro: 3.0.0
@@ -4121,15 +4045,6 @@ snapshots:
       negotiator: 1.1.0
       proc-log: 6.1.0
       ssri: 13.0.1
-
-  markdown-it@14.3.3:
-    dependencies:
-      argparse: 2.0.1
-      entities: 4.5.0
-      linkify-it: 5.0.2
-      mdurl: 2.1.0
-      punycode.js: 2.3.1
-      uc.micro: 2.1.0
 
   markdown-it@15.0.3:
     dependencies:
@@ -4562,7 +4477,7 @@ snapshots:
       picocolors: 1.1.1
       source-map-js: 1.2.4
 
-  preact@10.29.1-20260519060144-e6da44c: {}
+  preact@11.0.0-rc.1-20261117064723-40db422: {}
 
   proc-log@6.1.0: {}
 
@@ -4619,11 +4534,11 @@ snapshots:
 
   reusify@1.1.0: {}
 
-  rsbuild-plugin-tailwindcss@0.2.4(@rsbuild/core@2.2.14)(tailwindcss@3.4.19):
+  rsbuild-plugin-tailwindcss@0.2.4(@rsbuild/core@2.3.2)(tailwindcss@3.4.19):
     dependencies:
       tailwindcss: 3.4.19
     optionalDependencies:
-      '@rsbuild/core': 2.2.14
+      '@rsbuild/core': 2.3.2
 
   run-parallel@1.2.0:
     dependencies:
@@ -4672,11 +4587,11 @@ snapshots:
 
   serialize-javascript@7.1.4: {}
 
-  seroval-plugins@1.7.0(seroval@1.7.0):
+  seroval-plugins@1.8.1(seroval@1.8.5):
     dependencies:
-      seroval: 1.7.0
+      seroval: 1.8.5
 
-  seroval@1.7.0: {}
+  seroval@1.8.5: {}
 
   set-function-length@1.2.2:
     dependencies:
@@ -4760,12 +4675,11 @@ snapshots:
       ip-address: 10.7.6
       smart-buffer: 4.2.0
 
-  solid-js@2.0.0-rc.18:
+  solid-js@2.0.3:
     dependencies:
-      '@solidjs/signals': 2.0.0-rc.18
-      csstype: 3.2.4
-      seroval: 1.7.0
-      seroval-plugins: 1.7.0(seroval@1.7.0)
+      '@solidjs/signals': 2.0.3
+      seroval: 1.8.5
+      seroval-plugins: 1.8.1(seroval@1.8.5)
 
   source-map-js@1.2.4: {}
 
@@ -4976,8 +4890,6 @@ snapshots:
       reflect.getprototypeof: 1.0.10
 
   typescript@5.9.3: {}
-
-  uc.micro@2.1.0: {}
 
   uc.micro@3.0.0: {}
 

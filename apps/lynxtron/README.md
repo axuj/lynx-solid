@@ -60,7 +60,7 @@ not a return value.
 ## Version pins
 
 This app is **not part of the workspace** (the workspace lists only `packages/*`,
-`examples/*` and `website`). It installs the published `@lynx-solid/*@0.1.1` packages
+`examples/*` and `website`). It installs the published `@lynx-solid/*@0.2.0` packages
 and the toolchain those were published against, exactly like a user's desktop
 app would. That keeps the workspace install free of a desktop shell, and the
 demo honest about what is on npm.
@@ -70,9 +70,9 @@ The pins are not arbitrary:
 | Package | Pin | Why |
 |---|---|---|
 | `@lynx-js/lynxtron` | `0.0.31` | Current release; the runtime version follows the package version. |
-| `@lynx-js/rsbuild-plugin` | `0.1.6` | The version `@lynx-solid/plugin@0.1.1` depends on. Declaring a newer one does not change what the plugin loads. |
-| `@lynx-js/types` | `4.3.0` | `@lynx-solid/runtime@0.1.1`'s dependency range. |
-| `solid-js` | `2.0.0-rc.18` | `@lynx-solid/runtime@0.1.1` pulls `@solidjs/universal@2.0.0-rc.18`; the signals version has to match it. |
+| `@lynx-js/rsbuild-plugin` | `0.2.0` | The version `@lynx-solid/plugin@0.2.0` depends on. Declaring a newer one does not change what the plugin loads. |
+| `@lynx-js/types` | `4.4.2` | Inside `@lynx-solid/runtime@0.2.0`'s `^4.3.0` range; this is the catalog pin the workspace builds against. |
+| `solid-js` | `2.0.3` | `@lynx-solid/runtime@0.2.0` pulls `@solidjs/universal@2.0.3`; the signals version has to match it. |
 
 When the next `@lynx-solid/*` release lands, bump these together — do not bump
 one in isolation. `scripts/check-app-pins.mjs` (run in CI) fails when an

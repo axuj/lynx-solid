@@ -27,17 +27,17 @@
   "dependencies": {
     "@lynx-solid/plugin": "^0.2.0",
     "@lynx-solid/runtime": "^0.2.0",
-    "solid-js": "^2.0.0-rc.18"
+    "solid-js": "2.0.3"
   },
   "devDependencies": {
     "@lynx-js/lynxtron": "^0.0.31",
     "@lynx-js/lynxtron-dev-plugins": "^0.0.31",
-    "@lynx-js/rsbuild-plugin": "^0.1.6",
+    "@lynx-js/rsbuild-plugin": "0.2.0",
     "@lynx-js/tailwind-preset": "^0.5.1",
-    "@lynx-js/types": "^4.3.0",
-    "@rsbuild/core": "^2.2.14",
-    "@rspack/core": "^2.2.9",
-    "@solidjs/signals": "^2.0.0-rc.18",
+    "@lynx-js/types": "4.4.2",
+    "@rsbuild/core": "2.3.2",
+    "@rspack/core": "^2.3.2",
+    "@solidjs/signals": "2.0.3",
     "@types/node": "^26.6.5",
     "concurrently": "^8.2.2",
     "rsbuild-plugin-tailwindcss": "^0.2.4",
