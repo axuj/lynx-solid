@@ -4,11 +4,12 @@
  * Bootstrap modules (main-thread/* + internal/*) never reach worklet-mt-loader
  * (rule-level `isBootstrapModule` exclude in `packages/plugin/src/index.ts`); everything
  * the loader sees is user-side and must degrade to an import shell when it
- * carries no templates, worklets, or shared imports. These tests pin the
+ * carries no worklets or shared imports. These tests pin the
  * loader half of that contract at module granularity:
  *
- * 1. three-no framework user-side files (src/index.ts, background/*,
- *    routeTree.gen.ts) shell — no live cross-module bindings leak into MT;
+ * 1. framework user-side files with no worklets or shared imports
+ *    (src/index.ts, background/*, routeTree.gen.ts) shell — no live
+ *    cross-module bindings leak into MT;
  * 2. real worklet files keep registrations and get the `@lynx-solid/runtime`
  *    → main-thread/runtime specifier rewrite;
  * 3. bootstrap files would also shell if they ever reached the loader
@@ -62,7 +63,7 @@ function readPkg(rel: string): { resourcePath: string, source: string } {
 }
 
 describe('worklet-mt-loader shell contract', () => {
-  it('src/index.ts (BG entry, three-no) shells: no live re-exports', async () => {
+  it('src/index.ts (BG entry, no worklets/shared) shells: no live re-exports', async () => {
     const { resourcePath, source } = readPkg('packages/runtime/src/index.ts')
     const out = await runLoader(resourcePath, source)
     expect(out).not.toMatch(/export[\s{*]/)

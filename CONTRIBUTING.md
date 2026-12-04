@@ -25,6 +25,7 @@ nub run lint:fix          # autofix + --cache
 nub run typecheck         # tsc -b across all project references
 nub run test              # Node protocol tests (tests/protocol)
 nub run verify:unit       # behavior + compiler + control-flow port tests
+nub run verify:integration  # MT template injection build (runs `nub run build` first)
 nub run build             # library build: tsc -b + compiler/plugin via rslib
 nub run lab:dev           # compiler playground (:5173)
 nub run lab:typecheck     # playground typecheck (its tsconfig is outside the root refs)

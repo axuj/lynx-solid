@@ -10,8 +10,24 @@
  */
 
 import type { Chunk, Compilation, Compiler } from '@rspack/core'
+import { Compilation as RspackCompilation } from '@rspack/core'
 
 import { mainThreadChunkWrapperEnd, mainThreadChunkWrapperStart } from './main-thread-chunk-wrapper'
+
+/**
+ * Stage contract, in one place because two plugins write the same lazy MT
+ * asset:
+ *
+ * - template injection runs early, so its text is part of the chunk before
+ *   the minimizer and before the wrapper;
+ * - the async-chunk wrapper must run after the minimizer (otherwise the
+ *   wrapper is treated as removable) and before devtool finalizes maps.
+ *
+ * The test asserts the inequality rather than the two numbers: the constants
+ * come from rspack, and only the relation is ours to keep.
+ */
+export const MT_TEMPLATE_INJECTION_STAGE = RspackCompilation.PROCESS_ASSETS_STAGE_ADDITIONAL
+export const MT_CHUNK_WRAPPER_STAGE = RspackCompilation.PROCESS_ASSETS_STAGE_OPTIMIZE_SIZE + 1
 
 /** Webpack module layers separating the dual-thread bundles. */
 export const LAYERS = {
@@ -31,7 +47,7 @@ export const PLUGIN_MARK_MAIN_THREAD = 'lynx:solid-mark-main-thread'
 export const PLUGIN_LAZY_BUNDLE_RUNTIME = 'lynx:solid-lazy-bundle-runtime'
 
 /** Read `module.layer` without importing @rspack/binding's Module type. */
-function moduleLayer(module: unknown): string | undefined {
+export function moduleLayer(module: unknown): string | undefined {
   if (module && typeof module === 'object' && 'layer' in module)
     return typeof module.layer === 'string' ? module.layer : undefined
   return undefined
@@ -45,7 +61,7 @@ function moduleLayer(module: unknown): string | undefined {
  * one is the lazy bundle's `main-thread` section; the background one is its
  * `background` section.
  */
-function isMainThreadAsyncGroup(group: {
+export function isMainThreadAsyncGroup(group: {
   isInitial: () => boolean
   origins: ReadonlyArray<{ module?: unknown }>
 }): boolean {
@@ -122,7 +138,7 @@ export class MarkMainThreadPlugin {
         compilation.hooks.processAssets.tap(
           {
             name: `${PLUGIN_MARK_MAIN_THREAD}:wrap`,
-            stage: compiler.webpack.Compilation.PROCESS_ASSETS_STAGE_OPTIMIZE_SIZE + 1,
+            stage: MT_CHUNK_WRAPPER_STAGE,
           },
           () => {
             const { ConcatSource } = compiler.webpack.sources

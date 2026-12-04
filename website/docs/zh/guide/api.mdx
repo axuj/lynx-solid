@@ -80,7 +80,7 @@ function onTap() {
 
 ### `pluginSolidLynx(options?): RsbuildPlugin`
 
-rsbuild 插件。每个入口拆成后台入口（Solid 运行时 + 用户代码，自动前置接线桥的 bootstrap）和主线程入口（PAPI bootstrap + worklet 运行时 + 虚拟骨架模块），用打包 layer 隔离成两个 bundle。
+rsbuild 插件。每个入口拆成后台入口（Solid 运行时 + 用户代码，自动前置接线桥的 bootstrap）和主线程入口（PAPI bootstrap + worklet 运行时 + 构建期注入的模板注册），用打包 layer 隔离成两个 bundle。
 
 引擎配置不是 `pluginSolidLynx` 的选项：它走 `@lynx-js/config-rsbuild-plugin`，这是应用需要和 Solid 插件一起安装的独立依赖。
 

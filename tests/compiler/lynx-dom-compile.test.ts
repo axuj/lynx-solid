@@ -635,25 +635,6 @@ export function App() {
     expect(new Set(templates.map(t => t.id)).size).toBe(templates.length)
   })
 
-  it('scope adapter seam: unscoped output emits no scope statements, custom adapters plug in', async () => {
-    const { buildCreateCode } = await import('../../packages/compiler/babel-plugin-jsx-lynx/src/dom/create-code')
-    const { noScopeAdapter } = await import('../../packages/compiler/babel-plugin-jsx-lynx/src/dom/scope-adapter')
-    const node = {
-      kind: 'element',
-      tag: 'view',
-      children: [{ kind: 'text', text: 'hi', children: [] }],
-    }
-    expect(noScopeAdapter.elementScopeStatements('e0', null)).toEqual([])
-    const plain = buildCreateCode(node as never)
-    expect(plain.code).not.toContain('__SetCSSId')
-    const scoped = buildCreateCode(node as never, [], {
-      elementScopeStatements: (v: string) => [`__SetCSSId([${v}], 7);`],
-    })
-    expect(scoped.code).toContain('__SetCSSId([e0], 7);')
-    expect(scoped.code).toContain('__SetCSSId([e1], 7);')
-    expect(scoped.nodeCount).toBe(plain.nodeCount)
-  })
-
   it('anchors trailing multi slots with BG-only markers (no MT placeholder views)', () => {
     const src = `
 import { createPageRoot, renderer } from '../../packages/runtime/src/background/renderer'

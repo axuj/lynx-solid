@@ -9,8 +9,9 @@ It wires the two threads together:
 - runs the forked dom-expressions Babel pipeline from
   [`@lynx-solid/compiler`](https://www.npmjs.com/package/@lynx-solid/compiler)
   so JSX becomes static LX templates plus a dynamic ops program;
-- emits the LX template through the official Lynx template plugin, and stages
-  the worklet loaders and skeleton modules the MT needs.
+- emits the LX template through the official Lynx template plugin, stages the
+  worklet loaders, and injects the dependency template registrations into the
+  MT asset.
 
 You normally do not install this package on its own — it is the build-time
 counterpart of the runtime:

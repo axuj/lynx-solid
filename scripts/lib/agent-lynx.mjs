@@ -42,8 +42,8 @@ export function clients(cwd) {
   return JSON.parse(result.stdout)
 }
 
-export function snapshot(cwd) {
-  const refs = trySnapshot(cwd)
+export function snapshot(cwd, client) {
+  const refs = trySnapshot(cwd, client)
   if (refs === null)
     fail('snapshot failed: the client is connected but has no session yet')
   return refs
@@ -55,8 +55,8 @@ export function snapshot(cwd) {
  * is a recoverable "target-not-found", not a failure. Returns `null` for that
  * case so a caller can poll; anything else that goes wrong still throws.
  */
-export function trySnapshot(cwd) {
-  const result = runAgent(cwd, ['snapshot', '--json'])
+export function trySnapshot(cwd, client) {
+  const result = runAgent(cwd, ['snapshot', '--json', ...(client ? ['--client', client] : [])])
   let envelope
   try {
     envelope = JSON.parse(result.stdout)
@@ -76,10 +76,10 @@ export function findText(refs, text) {
   return refs.find(ref => ref.text === text) ?? refs.find(ref => ref.text.includes(text))
 }
 
-export function tapText(cwd, text) {
-  const node = findText(snapshot(cwd), text)
+export function tapText(cwd, text, client) {
+  const node = findText(snapshot(cwd, client), text)
   if (!node)
     fail(`"${text}" is not on screen — did the demo change its copy?`)
-  agent(cwd, ['tap', node.parentRef ?? node.ref])
+  agent(cwd, ['tap', node.parentRef ?? node.ref, ...(client ? ['--client', client] : [])])
   console.log(`  tapped "${text}"`)
 }

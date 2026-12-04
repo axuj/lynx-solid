@@ -47,9 +47,9 @@ import {
   PLUGIN_MARK_MAIN_THREAD,
 } from './lynx-template-hooks'
 import {
-  VIRTUAL_SKELETON_PLUGIN,
-  VirtualSkeletonPlugin,
-} from './virtual-skeleton-plugin'
+  MtTemplateInjectionPlugin,
+  PLUGIN_INJECT_MT_TEMPLATES,
+} from './mt-template-injection'
 
 export { LAYERS } from './lynx-template-hooks'
 
@@ -89,7 +89,7 @@ function defaultMainThreadEntry(): string {
  * and must execute as-is. Everything else — including the BG runtime entry
  * (packages/runtime/src/index.ts) and all of background/* — is user-side
  * from the MT loader's point of view and degrades to an import shell when it
- * carries no templates, worklets, or shared imports (non-IFR semantics: the
+ * carries no worklets or shared imports (non-IFR semantics: the
  * runtime is NOT excluded, otherwise the whole BG runtime would execute on
  * the MT).
  *
@@ -133,9 +133,10 @@ const normIfrRuntimeDirs = [
  * Runtime `background/` modules the MT must execute WHOLE under `enableMtIfr`
  * — the ShadowElement tree, node-ops, the lynx-template renderer, the page
  * wrapper. Normally they degrade to import shells on the MT (only their
- * `registerSkeleton` / `registerWorklet` output survives), which is correct for
- * the default shape where the MT never renders anything. IFR inverts that: the
- * MT runs the same renderer the BG does, so it needs the real modules.
+ * worklet output survives; templates come from the BG compile), which is
+ * correct for the default shape where the MT never renders anything. IFR
+ * inverts that: the MT runs the same renderer the BG does, so it needs the
+ * real modules.
  *
  * Deliberately NOT added to `bootstrapDirs` — that list is unconditional and
  * would pull the whole BG runtime into every MT bundle. This one is gated on the
@@ -210,19 +211,6 @@ const DEFAULT_INTERMEDIATE = '.rspeedy'
  * nothing — see the same trap documented at the IFR aliases below.
  */
 const SERVER_FUNCTIONS_SPECIFIER = '@solidjs/web/server-functions$'
-
-/**
- * Where each entry's skeleton module nominally lives. The path is purely
- * nominal — VirtualSkeletonPlugin serves it from rspack's in-memory virtual
- * file store, so nothing is ever written under it. It deliberately sits
- * under `node_modules/`: that directory is outside the watcher's normal
- * scope, which keeps the synthetic `change` events
- * `VirtualModulesPlugin.writeModule` emits for the virtual module from
- * re-entering the rebuild loop (the same trick unplugin's rspack adapter
- * uses for `node_modules/.virtual`). As a result neither the plugin nor the
- * consumer needs any watchOptions wiring.
- */
-const VIRTUAL_SKELETON_DIR = 'node_modules/.lynx-solid/skeletons'
 
 export interface SolidLynxPluginOptions {
   /**
@@ -328,42 +316,6 @@ function supportsFetchBundle(version: string | undefined): boolean {
     return false
   const [major = 0, minor = 0] = version.split('.').map(part => Number.parseInt(part, 10) || 0)
   return major > 3 || (major === 3 && minor >= 9)
-}
-
-interface SkeletonTarget {
-  entryName: string
-  entrySrc: string
-  /** Posix-style `node_modules/.lynx-solid/skeletons/<entry>.ts` path, relative to root. */
-  skeletonPath: string
-  absSkeletonPath: string
-  registryModule: string
-}
-
-/**
- * One skeleton target per (entry, source module) — shared by the setup
- * pre-generation above and the skeleton-loader rule options below.
- */
-function collectSkeletonTargets(
-  entries: Record<string, BundlerEntryPoint>,
-  rootPath: string,
-  registryModuleFrom: (fromDir: string) => string,
-): SkeletonTarget[] {
-  const targets: SkeletonTarget[] = []
-  for (const [entryName, entryPoint] of Object.entries(entries)) {
-    for (const val of collectEntryImports(entryPoint)) {
-      const entrySrc = path.resolve(rootPath, val)
-      const skeletonPath = path.posix.join(VIRTUAL_SKELETON_DIR, `${entryName}.ts`)
-      const absSkeletonPath = path.resolve(rootPath, skeletonPath)
-      targets.push({
-        entryName,
-        entrySrc,
-        skeletonPath,
-        absSkeletonPath,
-        registryModule: registryModuleFrom(path.dirname(absSkeletonPath)),
-      })
-    }
-  }
-  return targets
 }
 
 /** Collect the source module specifiers of a chain entry point. */
@@ -568,8 +520,8 @@ export function pluginSolidLynx(options: SolidLynxPluginOptions = {}): RsbuildPl
         // Solid JSX: every module goes through the fork dom pipeline
         // (skeleton-loader → compileDomModule) which emits
         // registerTemplate/insert/setAttribute calls against the
-        // lynx-template runtime and per-template createCode for the MT
-        // skeleton modules. The generated calls import
+        // lynx-template runtime and leaves per-template createCode on
+        // module.buildInfo for the MT injector. The generated calls import
         // from `@lynx-solid/runtime`, so that alias must be set in the
         // rsbuild config (it is: rsbuild.config.ts).
         const require = createRequire(import.meta.url)
@@ -611,29 +563,6 @@ export function pluginSolidLynx(options: SolidLynxPluginOptions = {}): RsbuildPl
         }
 
         const entries = chain.entryPoints.entries() ?? {}
-
-        const mtDir = path.dirname(mainThreadEntry)
-        const registryBasename = existsSync(path.join(mtDir, 'skeleton-registry.ts'))
-          ? 'skeleton-registry.ts'
-          : 'skeleton-registry.js'
-        const registryModuleFrom = (fromDir: string): string => `./${path.relative(
-          fromDir,
-          path.join(mtDir, registryBasename),
-        ).replaceAll(path.sep, '/')}`
-
-        // Skeleton import specs are collected before the chain is built so
-        // the MT entry can import them. Actual module CONTENT is generated
-        // in-memory by VirtualSkeletonPlugin at every resolve (the fork-dom
-        // compile is shared through compileDomModuleCached) — nothing is
-        // written to disk. The spec sits under node_modules/ (see
-        // VIRTUAL_SKELETON_DIR) so the watcher stays out of the picture.
-        const skeletonTargets = collectSkeletonTargets(entries, rootPath, registryModuleFrom)
-        const skeletonImports = new Map<string, string[]>()
-        for (const target of skeletonTargets) {
-          const skeletonImps: string[] = skeletonImports.get(target.entryName) ?? []
-          skeletonImps.push(`./${target.skeletonPath}`)
-          skeletonImports.set(target.entryName, skeletonImps)
-        }
 
         // Mirror lynx-stack applyLoaders: reuse Rsbuild's default JS rule and
         // branch it by issuer layer instead of owning separate rules. This
@@ -1015,26 +944,6 @@ export function pluginSolidLynx(options: SolidLynxPluginOptions = {}): RsbuildPl
           })
           .end()
           .sideEffects(true)
-        chain.module
-          .rule('skeleton-mt')
-          .layer(LAYERS.MAIN_THREAD)
-          .test(/\.ts$/)
-          .include
-          .add(/\.lynx-solid[\\/]skeletons/)
-          .end()
-          .sideEffects(true)
-          .end()
-        chain
-          .plugin(VIRTUAL_SKELETON_PLUGIN)
-          .use(VirtualSkeletonPlugin, [
-            skeletonTargets.map(({ entryName, entrySrc, skeletonPath, registryModule }) => ({
-              entryName,
-              entrySrc,
-              skeletonSpec: skeletonPath,
-              registryModule,
-            })),
-          ])
-          .end()
         chain.entryPoints.clear()
 
         const mainThreadFilenames: string[] = []
@@ -1085,12 +994,14 @@ export function pluginSolidLynx(options: SolidLynxPluginOptions = {}): RsbuildPl
               layer: LAYERS.MAIN_THREAD,
               // Bootstrap FIRST (exposes SystemInfo + runOnBackground that
               // the official runtime's IIFE reads at load time), then the
-              // runtime bundle, then user code (worklet registrations), then
-              // the skeleton module.
+              // runtime bundle, then user code (worklet registrations).
+              // Templates are not imported here: the BG compiler leaves them
+              // in module.buildInfo and MtTemplateInjectionPlugin appends the
+              // registrations to this asset.
               // NOTE: the IIFE stays unconditional (not beforeEncode-gated):
               // the encode hook only fires on the lynx path, but the web
               // preview needs the runtime too — gating it breaks MT on web.
-              import: [mainThreadEntry, workletRuntimePath, ...ifrImports, ...imports, ...(skeletonImports.get(entryName) ?? [])],
+              import: [mainThreadEntry, workletRuntimePath, ...ifrImports, ...imports],
               filename: mainThreadName,
             })
             .end()
@@ -1169,6 +1080,16 @@ export function pluginSolidLynx(options: SolidLynxPluginOptions = {}): RsbuildPl
         }
 
         if (mainThreadFilenames.length > 0) {
+          // Templates ride the BG compiler's buildInfo; this plugin appends
+          // them to the MT assets at PROCESS_ASSETS_STAGE_ADDITIONAL, which is
+          // before both the minimizer and MarkMainThreadPlugin's async-chunk
+          // wrapper (the wrapper's trailing return owns the section's
+          // completion value).
+          chain
+            .plugin(PLUGIN_INJECT_MT_TEMPLATES)
+            .use(MtTemplateInjectionPlugin, [mainThreadFilenames])
+            .end()
+
           chain
             .plugin(PLUGIN_MARK_MAIN_THREAD)
             .use(MarkMainThreadPlugin, [mainThreadFilenames])

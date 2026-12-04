@@ -1,5 +1,5 @@
 import type { CallExpression, Function, Node, Statement } from '@babel/types'
-// Skeleton formatter: the generated skeleton module ships the createCode
+// Skeleton formatter: the injected MT template registrations ship the createCode
 // functions as single-line, minified-looking literals (P/H/S params, e0/e1
 // locals). Re-print them through babel with semantic leading comments — node
 // type, class, event, hole metadata — so the MT template structure is

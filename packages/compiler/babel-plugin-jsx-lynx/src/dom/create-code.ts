@@ -8,8 +8,6 @@
  * content; dynamic subtrees arrive via INSERT ops).
  */
 import type { SkeletonAnchor, SkeletonNode } from "../types";
-import { noScopeAdapter } from "./scope-adapter";
-import type { TemplateScopeAdapter } from "./scope-adapter";
 
 const q = (s: string): string => JSON.stringify(s);
 
@@ -22,8 +20,6 @@ export interface CreateCodeResult {
 export function buildCreateCode(
   root: SkeletonNode,
   anchors: SkeletonAnchor[] = [],
-  scope: TemplateScopeAdapter = noScopeAdapter,
-  scopeId: string | null = null,
 ): CreateCodeResult {
   const lines: string[] = [];
   const varNames = new Map<SkeletonNode, string>();
@@ -46,16 +42,12 @@ export function buildCreateCode(
       // nested <text> element would drop font-size/style/weight on device.
       const content = node.text !== undefined && node.text !== null ? node.text : "";
       lines.push(`var ${name}=P.rawText(${q(content)});`);
-      for (const stmt of scope.elementScopeStatements(name, scopeId))
-        lines.push(stmt);
       node.offset = counter;
       counter++;
       fillAnchorOffsets(node);
       return name;
     }
     lines.push(`var ${name}=P.create(${q(node.tag!)});`);
-    for (const stmt of scope.elementScopeStatements(name, scopeId))
-      lines.push(stmt);
     node.offset = counter;
     counter++;
     fillAnchorOffsets(node);

@@ -25,7 +25,7 @@
 | **组件系统** | `solid-js` | 100% 官方（函数组件、`<For>`、`<Show>`） |
 | **模板编译器** | dom-expressions [`babel-plugin-jsx`](https://github.com/ryansolid/dom-expressions)（MIT）的 fork | 改造过（为 Lynx 抽静态骨架 + worklet 指令） |
 | **双线程渲染器** | `@lynx-solid/runtime`（后台）+ 主线程解释器 | 自研 |
-| **打包插件** | `@lynx-solid/plugin` | 自研（入口拆分、骨架模块、worklet loader） |
+| **打包插件** | `@lynx-solid/plugin` | 自研（入口拆分、MT 模板注入、worklet loader） |
 
 响应式与组件层原样使用。自研的是之上的双线程管线：抽静态骨架的编译器 fork，以及经由 ops 驱动后台调度的运行时 + 插件。这验证了我们的思路：在 Solid 响应式之上实现双线程渲染管线、对接 Lynx 原生引擎是一条可行的道路。
 

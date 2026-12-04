@@ -80,7 +80,7 @@ The `ref` callback seam for background elements, re-exported from the template m
 
 ### `pluginSolidLynx(options?): RsbuildPlugin`
 
-the rsbuild plugin. Splits each entry into a background entry (Solid runtime + user code, auto-prepended with the bootstrap that wires the bridge) and a main-thread entry (PAPI bootstrap + worklet runtime + virtual skeleton modules), using bundler layers so both bundles stay separate.
+the rsbuild plugin. Splits each entry into a background entry (Solid runtime + user code, auto-prepended with the bootstrap that wires the bridge) and a main-thread entry (PAPI bootstrap + worklet runtime + the template registrations the build injects), using bundler layers so both bundles stay separate.
 
 Engine config is not a `pluginSolidLynx` option: it goes through `@lynx-js/config-rsbuild-plugin`, a separate dependency the app installs alongside the Solid plugin.
 

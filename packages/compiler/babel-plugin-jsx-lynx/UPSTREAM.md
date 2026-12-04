@@ -68,7 +68,6 @@ each file has drifted.
 | `src/dom/template.ts` | Lynx (rewritten) | `registerTemplate` + skeleton/createCode instead of HTML strings |
 | `src/dom/create-code.ts` | Lynx | See the table above |
 | `src/dom/constants.ts` | Verbatim | Byte-identical to upstream |
-| `src/dom/scope-adapter.ts` | Lynx | Scoped-CSS seam (currently emits nothing) |
 | `src/shared/utils.ts` | Upstream-derived | SSR/DOM paths removed; behavioural allowlist: `staticMarker` consumption, `reservedNameSpaces` collapsing, `transformCondition` value semantics, `getNumberedId` reserved-word skip list. Additions moved to `src/lynx-utils.ts` |
 | `src/shared/transform.ts` | Upstream-derived | Multi-renderer dispatch removed; adds a `DOMWithState` pre-scan + empty guard, and strips intrinsic `$key` (bfc236f8) |
 | `src/shared/component.ts` | Upstream-derived | Ref arrays / `applyRef` + empty-children guard |

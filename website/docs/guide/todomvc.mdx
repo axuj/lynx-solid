@@ -25,7 +25,7 @@ Most business logic transferred directly — signals (`createSignal`), derived s
 | **Component system** | `solid-js` | 100% official (function components, `<For>`, `<Show>`) |
 | **Template compiler** | Fork of dom-expressions [`babel-plugin-jsx`](https://github.com/ryansolid/dom-expressions) (MIT) | Adapted (static skeletons + worklet directives for Lynx) |
 | **Dual-threaded renderer** | `@lynx-solid/runtime` (background) + main-thread interpreter | Custom |
-| **Bundler Plugin** | `@lynx-solid/plugin` | Custom (entry splitting, skeleton modules, worklet loaders) |
+| **Bundler Plugin** | `@lynx-solid/plugin` | Custom (entry splitting, MT template injection, worklet loaders) |
 
 The reactivity and component layers are used as-is. Custom code is the dual-thread pipeline on top: the compiler fork that extracts static skeletons, and the runtime + plugin that drive background reconciliation over ops. That split is what lets TodoMVC run unchanged at the business-logic level.
 

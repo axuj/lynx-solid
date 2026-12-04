@@ -1,0 +1,11 @@
+{
+  "name": "solid-worklet-dep-fixture",
+  "type": "module",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    ".": "./dist/index.js",
+    "./components": "./src/index.jsx",
+    "./lazy": "./dist/lazy.js"
+  }
+}

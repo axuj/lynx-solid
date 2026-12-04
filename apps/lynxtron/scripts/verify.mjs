@@ -25,6 +25,8 @@ const appDir = path.resolve(import.meta.dirname, '..')
 
 let app
 let appLog = []
+let expectedApp = ''
+let clientId
 
 function sleep(ms) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
@@ -36,7 +38,7 @@ function waitFor(description, predicate, timeoutMs = 10_000) {
   while (Date.now() < deadline) {
     // The client registers before the page has a session, so the first few
     // polls legitimately see nothing — that is what the timeout is for.
-    last = trySnapshot(appDir) ?? last
+    last = trySnapshot(appDir, clientId) ?? last
     const found = predicate(last)
     if (found)
       return found
@@ -59,10 +61,11 @@ function stopApp() {
   else
     app.kill('SIGTERM')
   // The DevTool session on :8901 outlives the window for a moment; the next run
-  // would find it and drive a dead page.
+  // would find it and drive a dead page. Only this app's client matters — other
+  // Lynx apps on the machine keep theirs.
   for (let i = 0; i < 40; i++) {
     try {
-      if (clients(appDir).length === 0)
+      if (!clients(appDir).some(client => client.info?.App === expectedApp))
         return
     }
     catch {}
@@ -85,13 +88,15 @@ async function main() {
   if (!existsSync(appDir))
     fail('apps/lynxtron is missing')
 
-  const expectedApp = readJson(path.join(appDir, 'package.json')).name
+  expectedApp = readJson(path.join(appDir, 'package.json')).name
 
-  // A window from an earlier run answers on :8901 and would be inspected
-  // instead of the one this run builds.
-  const before = clients(appDir)
+  // A window from an earlier run of *this* app answers on :8901 and would be
+  // inspected instead of the one this run builds. Other Lynx apps (a phone
+  // running Lynx Explorer, another desktop app) share the port but are not ours
+  // to close; every command below targets our client id explicitly.
+  const before = clients(appDir).filter(client => client.info?.App === expectedApp)
   if (before.length > 0)
-    fail(`a Lynx client is already connected (${before.map(client => client.id).join(', ')}) — close that window first, it would be inspected instead of the one this run builds`)
+    fail(`a Lynx client for this app is already connected (${before.map(client => client.id).join(', ')}) — close that window first, it would be inspected instead of the one this run builds`)
 
   const { companions } = switchToReleaseState(root, appDir, { force: process.argv.includes('--force') })
   assertInstalled(appDir, companions)
@@ -120,7 +125,7 @@ async function main() {
       fail(`the window exited with ${app.exitCode} before it was inspectable:\n${appLog.join('\n')}`)
     if (Date.now() > deadline)
       fail(`the window never became inspectable:\n${appLog.join('\n')}`)
-    client = clients(appDir).find(candidate => candidate.id.startsWith('desktop:'))
+    client = clients(appDir).find(candidate => candidate.id.startsWith('desktop:') && candidate.info?.App === expectedApp)
     if (!client)
       sleep(500)
   }
@@ -128,6 +133,7 @@ async function main() {
   // would test the wrong app.
   if (client.info?.App !== expectedApp)
     fail(`the desktop client reports App=${client.info?.App}, expected ${expectedApp}`)
+  clientId = client.id
   console.log(`  ${client.id} (${client.info.App})`)
 
   step('checking the UI')
@@ -139,22 +145,22 @@ async function main() {
     fail('the counter does not start at 0')
   console.log('  counter starts at 0')
 
-  tapText(appDir, '+')
+  tapText(appDir, '+', clientId)
   waitFor('the counter to reach 1', refs => refs.some(ref => ref.text === '1'))
   console.log('  counter is 1')
 
-  tapText(appDir, '+')
+  tapText(appDir, '+', clientId)
   waitFor('the counter to reach 2', refs => refs.some(ref => ref.text === '2'))
   console.log('  counter is 2')
 
-  tapText(appDir, 'Ping main process')
+  tapText(appDir, 'Ping main process', clientId)
   const pong = waitFor('the main process to answer', (refs) => {
     const text = refs.map(ref => ref.text).find(line => /^pid \d+ · /.test(line))
     return text?.includes(`${process.platform}/${process.arch}`) ? text : undefined
   })
   console.log(`  ${pong}`)
 
-  tapText(appDir, 'Copy the counter value')
+  tapText(appDir, 'Copy the counter value', clientId)
   const copied = waitFor('the clipboard to be read back', (refs) => {
     const text = refs.map(ref => ref.text).find(line => line.startsWith('read back from the clipboard:'))
     return text?.includes('count=2') ? text : undefined

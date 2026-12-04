@@ -4,8 +4,8 @@
  * Two distinct worlds share this file:
  *  - Main Thread: engine-contract entry points (processData / renderPage /
  *    updatePage / updateGlobalProps — required by the Lepus runtime) plus
- *    the registries compiled skeleton/worklet modules call as bare
- *    identifiers (runOnBackground).
+ *    the registries injected template registrations / worklet modules call as
+ *    bare identifiers (runOnBackground).
  *  - Background: the legacy publishEvent hook (SDKs that bypass tt.publishEvent)
  *    and test-only signal hooks.
  *
@@ -61,7 +61,7 @@ declare global {
   var lynxSolidApplyOps: ((payload: { data: string, worklets?: string }) => void) | undefined
 
   /**
-   * Bare global called by compiled skeleton modules
+   * Bare global called by the injected MT template registrations
    * (`registerSkeleton(id, createCode)`), exposed by main-thread/index.ts —
    * same pattern as `runOnBackground`.
    */

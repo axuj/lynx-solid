@@ -1,9 +1,10 @@
 import type { APIHandler } from 'filesystem-routing/api'
 // Artifacts endpoint: compiles the user source through the same single-pass
 // pipeline the rsbuild build uses (fork babel-plugin-jsx-lynx) and returns
-// the readable BG module code and the MT skeleton module (registerSkeleton
-// calls with createCode literals), so the inspector shows what the compiler
-// produced instead of the webpack bundle.
+// the readable BG module code and the MT template registrations (registerSkeleton
+// calls with createCode literals) that the injector appends to the MT asset,
+// so the inspector shows what the compiler produced instead of the webpack
+// bundle.
 // Both sources are also written to .build/inspect/ for on-disk inspection.
 // Note: the rsbuild build path (build-watch.ts) imports the plugin/runtime
 // as repo-relative sources, so the inspector uses the same in-repo imports
@@ -12,16 +13,11 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { compileDomModule } from '../../../../packages/compiler/src/dom-compile'
-import { renderSkeletonModuleLynx } from '../../../../packages/plugin/src/skeleton-loader'
+import { renderSkeletonRegistrations } from '../../../../packages/plugin/src/mt-template-injection'
 import { rewriteEntrySource } from '../../server/build-watch'
 import { formatSkeletonModule } from '../../server/skeleton-format'
 
 const MAX_BODY = 1_000_000
-
-// The plugin writes the MT skeleton import as a relative path from the
-// main-thread entry directory; mirror that so the panel output matches the
-// real build artifact.
-const SKELETON_REGISTRY = './skeleton-registry'
 
 const INSPECT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../.build/inspect')
 
@@ -47,7 +43,7 @@ export const POST: APIHandler = async ({ request }) => {
     const compiled = compileDomModule(rewritten, { filename: 'index.tsx' })
     const bgSource = compiled.code
     const mtSkeleton = formatSkeletonModule(
-      renderSkeletonModuleLynx(compiled.templates, SKELETON_REGISTRY),
+      renderSkeletonRegistrations(compiled.templates),
     )
     mkdirSync(INSPECT_DIR, { recursive: true })
     writeFileSync(path.join(INSPECT_DIR, 'bg-source.js'), bgSource)

@@ -166,19 +166,27 @@ async function main() {
     if (!pid)
       fail(`${pkg} is in the foreground but has no process`)
 
-    // First frame, plus the bridge round trips the page does on mount.
-    sleep(4000)
+    // A cold start loads the bundle from the APK's assets. On a slow phone that
+    // outlasts a fixed delay, and the frame captured then is the launch
+    // gradient — painted, but with nothing to tap. Poll for the button (the
+    // page's own work) and assert the frame that finally has it.
+    const buttonDeadline = Date.now() + 30_000
+    let frame = capturePixels(serial)
+    let button = findAccentBlocks(frame)[0]
+    while (!button && Date.now() < buttonDeadline) {
+      sleep(1000)
+      frame = capturePixels(serial)
+      button = findAccentBlocks(frame)[0]
+    }
     const painted = foregroundActivity(serial)
     if (!painted.startsWith(`${pkg}/`))
       fail(`the app left the foreground before the check (${painted || 'unknown'})`)
-    const frame = capturePixels(serial)
     const summary = summarizeFrame(frame)
     assertFrameIsPainted(summary, `${pkg} on ${serial}`)
     console.log(`  painted ${summary.width}x${summary.height}, ${summary.distinctColors}+ colours, deviation ${summary.deviation.toFixed(1)} in ${painted.split('/')[1]}`)
 
     // The counter is the first accent block on the page: the demo draws it
     // before the navigation card, and the digit it drives sits above it.
-    const button = findAccentBlocks(frame)[0]
     if (!button)
       fail('the page painted, but no accent-coloured button was drawn — there is nothing here to tap')
     console.log(`  accent button y=${button.top}..${button.bottom} x=${button.left}..${button.right}, centre (${button.cx}, ${button.cy})`)

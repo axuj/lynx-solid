@@ -31,8 +31,8 @@ import { applyOps } from './ops-apply'
 import { runOnBackground } from './run-on-background-mt'
 import { registerSkeleton } from './skeleton-registry'
 
-// Compiled skeleton modules call `registerSkeleton(id, createCode)` as a
-// bare global — same pattern as `runOnBackground`.
+// Injected MT template registrations call `registerSkeleton(id, createCode)`
+// as a bare global — same pattern as `runOnBackground`.
 globalThis.registerSkeleton = registerSkeleton
 
 // Expose SystemInfo on globalThis — worklet-runtime's version.js reads the

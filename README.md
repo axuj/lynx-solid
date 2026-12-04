@@ -100,9 +100,10 @@ The plugin splits each entry into two webpack layers:
   `babel-plugin-jsx` (`lynxTemplates` mode): static subtrees become
   `registerTemplate(id, …)` metadata; dynamic expressions compile to
   universal renderer calls that emit ops against numeric node refs.
-- **Main thread** — a bootstrap plus per-entry skeleton modules whose
-  `createCode` functions rebuild the static tree via PAPI, claiming ids
-  `firstId + offset` so BG refs and MT elements align by construction.
+- **Main thread** — a bootstrap plus the per-template `createCode`
+  registrations the build injects into the MT asset; they rebuild the static
+  tree via PAPI, claiming ids `firstId + offset` so BG refs and MT elements
+  align by construction.
 
 ## Development
 
@@ -116,6 +117,7 @@ nub run lint           # eslint
 nub run typecheck      # tsc -b across project references
 nub run test           # Node protocol tests
 nub run verify:unit    # behavior + compiler + control-flow port tests
+nub run verify:integration  # MT template injection build (runs `nub run build` first)
 nub run dev            # dev server for the elk example
 nub run lab:dev        # compiler playground (:5173)
 ```

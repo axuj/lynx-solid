@@ -55,6 +55,7 @@
     "typecheck": "nub run -F @lynx-solid/runtime build && nub run -F @lynx-solid/runtime typecheck && nub run -F @lynx-solid/compiler typecheck && nub run -F @lynx-solid/plugin typecheck && tsc --noEmit -p ./tests/tsconfig.json",
     "test": "nub run -F @lynx-solid/compiler build:fork-plugin && vitest run tests/protocol",
     "verify:unit": "nub run -F @lynx-solid/compiler build:fork-plugin && vitest run tests/behavior tests/compiler tests/ports",
+    "verify:integration": "nub run build && vitest run tests/integration",
     "bench:react-lynx": "vitest run tests/bench/react-lynx-compare.test.ts",
     "lab:dev": "nub run -F @lynx-solid/compiler build:fork-plugin && vite --config ./compile-lab/vite.config.ts",
     "lab:build": "vite build --config ./compile-lab/vite.config.ts",
@@ -142,8 +143,7 @@
     "typescript": "catalog:",
     "ultrahtml": "^1.7.0",
     "vite": "^8.1.5",
-    "vitest": "catalog:",
-    "webpack-virtual-modules": "^0.6.2"
+    "vitest": "catalog:"
   },
   "overrides": {
     "@babel/standalone": "8.0.4",

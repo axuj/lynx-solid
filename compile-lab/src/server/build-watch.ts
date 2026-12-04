@@ -193,8 +193,8 @@ export function rewriteEntrySource(code: string): string {
  * When `project` is given the entry becomes an absolute import of the real
  * dev project file — no copy: relative imports (./components, ./elk.css)
  * resolve in place, and IDE edits to the demo rebuild live through the
- * watch. (The plugin pipeline is location-agnostic: skeleton targets key on
- * the resolved absolute path and the worklet loader matches /src/.)
+ * watch. (The plugin pipeline is location-agnostic: the background rule runs
+ * on the resolved absolute path and the worklet loader matches /src/.)
  */
 export async function requestBuild(
   code: string,

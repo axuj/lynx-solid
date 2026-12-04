@@ -1,6 +1,11 @@
 /**
- * worklet-mt-loader: extracts worklet registrations and skeleton templates
- * for the Main Thread layer.
+ * worklet-mt-loader: extracts worklet registrations for the Main Thread layer.
+ *
+ * Templates are NOT emitted here. The background compiler is the single
+ * producer: `skeleton-loader` leaves `{ id, createCode }` on
+ * `module.buildInfo` and `mt-template-injection` appends the registrations to
+ * the bundle's MT asset. This loader only answers "does this module have
+ * worklets / shared imports / lazy edges?".
  *
  * Mirrors the equivalent Lynx framework plugin behaviour: the MT entry imports
  * the same user entry files as the BG entry, so the bundler dependency graph
@@ -14,8 +19,8 @@
  * execute intact on the main thread. Shared targets and their transitive
  * value-import graph match `solid:shared-mt` (rules[].with) and never reach
  * this loader — full exports, no node_modules path carve-out. Everything
- * else that reaches the loader is user-side: without templates, worklets, or
- * shared imports it degrades to an import shell, so a pure-TS module can
+ * else that reaches the loader is user-side: without worklets or shared
+ * imports it degrades to an import shell, so a pure-TS module can
  * never smuggle live cross-module bindings into the MT graph (the failure
  * mode TanStack's generated routeTree.gen.ts hit: full-passthrough kept
  * `import { Route }` alive in MT while the route files compiled to
@@ -187,9 +192,9 @@ function rewriteRuntimeSpecifier(output: string, enableIfr: boolean): string {
 /**
  * Keep the MT layer's async dependency graph in sync with the background's.
  *
- * A component body is dropped here (only `registerSkeleton` / worklet
- * registrations survive), so `lazy(() => import('./Card'))` would otherwise
- * create a lazy bundle with a background section but no main-thread section.
+ * A component body is dropped here (only worklet registrations survive), so
+ * `lazy(() => import('./Card'))` would otherwise create a lazy bundle with a
+ * background section but no main-thread section.
  * The expressions are re-emitted in a function that is never called: rspack
  * records the dependency and builds the MT async chunk, while the main thread
  * never starts a fetch at module-evaluation time.
@@ -214,9 +219,6 @@ async function transformModule(
 ): Promise<string> {
   const norm = (p: string): string => p.replaceAll('\\', '/').toLowerCase()
   const res = norm(ctx.resourcePath)
-  // Generated skeleton modules are already final JS — pass through untouched.
-  if (res.includes('.lynx-solid/skeletons/'))
-    return source
   const options = ctx.getOptions() ?? {}
   const normalizedSrcRoot = options.srcRoot ? norm(options.srcRoot) : ''
   // Project source only — no path special cases (node_modules has no
@@ -225,15 +227,14 @@ async function transformModule(
 
   // MT-IFR: the MT renders the app for real, so the import-shell degradation at
   // the bottom of this function is exactly backwards — it strips the component
-  // bodies and keeps only `registerSkeleton`, so `render()` never runs and the
-  // first screen collapses to an empty page root. Under IFR every module of the
-  // MT graph is therefore compiled for real; there is no per-package opt-out,
-  // because an import shell is precisely the state that renders nothing.
+  // bodies and keeps only worklet registrations, so `render()` never runs and
+  // the first screen collapses to an empty page root. Under IFR every module of
+  // the MT graph is therefore compiled for real; there is no per-package
+  // opt-out, because an import shell is precisely the state that renders
+  // nothing.
   //
-  // Note the component code is in the bundle either way: `registerSkeleton`
-  // carries it as a string payload. Grepping the bundle for a component's class
-  // names therefore proves nothing about whether its logic executes — that
-  // misreading is what hid this on device.
+  // Templates are still injected separately: the BG compile owns their
+  // `createCode`, and the injector appends `registerSkeleton` to this asset.
   const enableIfr = options.enableIfr ?? false
 
   // Full fork-dom compile (Babel skeleton + SWC JS worklets). The `.worklets`
@@ -243,13 +244,6 @@ async function transformModule(
     filename: ctx.resourcePath,
     thread,
   })
-
-  const emitSkeletonRegistrations = (compiled: ReturnType<typeof doCompile>): string[] => {
-    const regs: string[] = []
-    for (const t of compiled.templates)
-      regs.push(`registerSkeleton(${t.id}, ${t.createCode})`)
-    return regs
-  }
 
   // Worklet registrations go out verbatim — the sliced
   // `registerWorklet[Internal]("type", "id", fn)` calls. Both globals are
@@ -283,11 +277,10 @@ async function transformModule(
   }
 
   // MT-IFR: emit the real compiled body instead of an import shell. The default
-  // path represents templates as `registerSkeleton` registrations and drops the
-  // component logic — so on the MT the app's module-scope `render()` never runs
-  // and the first screen collapses to an empty page root. `compiled.code` is the
-  // actual compiled module; the registrations still go on top because that is
-  // how the templates reach the engine.
+  // path drops the component logic — so on the MT the app's module-scope
+  // `render()` never runs and the first screen collapses to an empty page root.
+  // `compiled.code` is the actual compiled module; template registrations are
+  // appended to the asset by the injector, not emitted here.
   if (enableIfr) {
     // `thread: 'main-thread'` — this is the MT copy executing for real, so the
     // built-in macros must fold to the MT arm here. Leaving them on the
@@ -329,11 +322,8 @@ async function transformModule(
     }
 
     const sharedImports = extractSharedImports(source)
-    const regs = [...emitSkeletonRegistrations(compiled)]
     const worklets = workletRegistrations(compiled, sharedImports)
-    if (worklets)
-      regs.push(worklets)
-    const body = [sharedImports, compiled.code, ...regs].filter(Boolean).join('\n')
+    const body = [sharedImports, compiled.code, worklets].filter(Boolean).join('\n')
     return body.endsWith('\n') ? body : `${body}\n`
   }
 
@@ -350,10 +340,11 @@ async function transformModule(
     const compiled = doCompile()
     const sharedImports = extractSharedImports(source)
 
-    if (compiled.templates.length === 0 && compiled.worklets.length === 0 && !sharedImports) {
-      // No templates, no worklets, no shared imports: degrade to
-      // side-effect imports (the bootstrap-module exception) so a pure-TS file
-      // can never smuggle live cross-module bindings into the MT graph.
+    if (compiled.worklets.length === 0 && !sharedImports) {
+      // No worklets, no shared imports: degrade to side-effect imports (the
+      // bootstrap-module exception) so a pure-TS file can never smuggle live
+      // cross-module bindings into the MT graph. Templates do not keep a
+      // module alive here — the injector owns them.
       // Bootstrap modules never reach this loader — they are excluded at rule
       // level and execute intact.
       const safe = await localImportsFiltered(source, resolveImport, includeWorkletPackages)
@@ -362,11 +353,8 @@ async function transformModule(
     }
     const imports = await localImportsFiltered(source, resolveImport, includeWorkletPackages)
     const allImports = [sharedImports, imports].filter(Boolean).join('\n')
-    const regs = [...emitSkeletonRegistrations(compiled)]
     const worklets = workletRegistrations(compiled, sharedImports)
-    if (worklets)
-      regs.push(worklets)
-    return withLazyGraph(`${allImports}\n${regs.join('\n')}\n`)
+    return withLazyGraph(`${allImports}\n${worklets ? `${worklets}\n` : ''}`)
   }
 
   if (!source.includes('main-thread') && !source.includes('main thread')) {
@@ -381,17 +369,14 @@ async function transformModule(
 
   const sharedImports = extractSharedImports(source)
   const compiled = doCompile()
-  if (compiled.templates.length === 0 && compiled.worklets.length === 0 && !sharedImports) {
+  if (compiled.worklets.length === 0 && !sharedImports) {
     const safe = await localImportsFiltered(source, resolveImport, includeWorkletPackages)
     const allImports = [sharedImports, safe].filter(Boolean).join('\n')
     return withLazyGraph(allImports.endsWith('\n') ? allImports : `${allImports}\n`)
   }
-  const regs = [...emitSkeletonRegistrations(compiled)]
   const worklets = workletRegistrations(compiled, sharedImports)
-  if (worklets)
-    regs.push(worklets)
   const tailImports = await localImportsFiltered(source, resolveImport, includeWorkletPackages)
   return withLazyGraph(
-    `${[sharedImports, tailImports].filter(Boolean).join('\n')}\n${regs.join('\n')}\n`,
+    `${[sharedImports, tailImports].filter(Boolean).join('\n')}\n${worklets ? `${worklets}\n` : ''}`,
   )
 }

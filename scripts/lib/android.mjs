@@ -83,7 +83,10 @@ function sleep(ms) {
  * sleeps during a multi-minute build and every later capture is a blank frame.
  */
 export function keepScreenOn(serial, on) {
-  adb(serial, ['shell', 'svc', 'power', 'stayon', on ? 'usb' : 'false'], { encoding: 'utf8' })
+  // `usb` only holds while a cable is attached; a phone driven over
+  // `adb connect` keeps its normal sleep timer and can blank the display in the
+  // middle of a check.
+  adb(serial, ['shell', 'svc', 'power', 'stayon', on ? 'true' : 'false'], { encoding: 'utf8' })
 }
 
 /**
