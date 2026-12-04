@@ -1,7 +1,7 @@
 {
   "name": "@lynx-solid/plugin",
   "type": "module",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "rsbuild plugin for @lynx-solid/runtime — entry splitting, worklet loaders, and MT template injection",
   "license": "MIT",
   "homepage": "https://axuj.github.io/lynx-solid/",
