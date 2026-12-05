@@ -1,7 +1,7 @@
 {
   "name": "@lynx-solid/compiler",
   "type": "module",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Solid → Lynx compile pipeline — the forked dom-expressions Babel plugin, dom-compile, and worklet utilities",
   "license": "MIT",
   "homepage": "https://axuj.github.io/lynx-solid/",

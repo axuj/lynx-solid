@@ -1,7 +1,7 @@
 {
   "name": "@lynx-solid/runtime",
   "type": "module",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Solid 2 runtime for Lynx — dual-thread background renderer, main-thread bootstrap, and the shared ops protocol",
   "license": "MIT",
   "homepage": "https://axuj.github.io/lynx-solid/",

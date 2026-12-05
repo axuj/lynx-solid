@@ -60,26 +60,21 @@ not a return value.
 ## Version pins
 
 This app is **not part of the workspace** (the workspace lists only `packages/*`,
-`examples/*` and `website`). It installs the published `@lynx-solid/*@0.2.0` packages
+`examples/*` and `website`). It installs the published `@lynx-solid/*` packages
 and the toolchain those were published against, exactly like a user's desktop
 app would. That keeps the workspace install free of a desktop shell, and the
 demo honest about what is on npm.
 
-The pins are not arbitrary:
+The pins live in `package.json`; this file does not repeat them. Bump every
+`@lynx-solid/*` pin together with the packages — never in isolation.
+`scripts/check-app-pins.mjs` (run in CI) fails when an app pin does not match
+the version in `packages/*`, which puts the bump in the same pull request as
+the version change. The app's lockfile is install output and is not tracked,
+so a fresh clone resolves from these pins.
 
-| Package | Pin | Why |
-|---|---|---|
-| `@lynx-js/lynxtron` | `0.0.31` | Current release; the runtime version follows the package version. |
-| `@lynx-js/rsbuild-plugin` | `0.2.0` | The version `@lynx-solid/plugin@0.2.0` depends on. Declaring a newer one does not change what the plugin loads. |
-| `@lynx-js/types` | `4.4.2` | Inside `@lynx-solid/runtime@0.2.0`'s `^4.3.0` range; this is the catalog pin the workspace builds against. |
-| `solid-js` | `2.0.3` | `@lynx-solid/runtime@0.2.0` pulls `@solidjs/universal@2.0.3`; the signals version has to match it. |
-
-When the next `@lynx-solid/*` release lands, bump these together — do not bump
-one in isolation. `scripts/check-app-pins.mjs` (run in CI) fails when an
-`@lynx-solid/*` pin here does not match the version in `packages/*`, which puts
-the bump in the same pull request as the version change. The lockfile is what
-records the combination this app was actually tested with; a caret range only
-decides what a fresh install without one would resolve.
+The companion pins follow the toolchain the release was built against: the
+`@lynx-js/*` build packages and `solid-js` track the workspace catalog, and
+`@lynx-js/lynxtron` tracks the runtime this demo was written for.
 
 ## Caveats
 
