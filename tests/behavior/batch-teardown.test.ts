@@ -109,6 +109,30 @@ describe('batch-scoped event teardown (hold/cancel like RELEASE)', () => {
     expect(calls).toBe(1)
   })
 
+  it('one template element keeps every distinct event binding', () => {
+    const batches: unknown[][] = []
+    setOpsExecutor(b => batches.push([...b]))
+    let taps = 0
+    let mouseUps = 0
+
+    const tmpl = registerTemplate(987003, { anchors: [], nodeCount: 4 })
+    const inst = tmpl()
+    setAttribute(inst, inst, 'bindtap', () => taps++)
+    setAttribute(inst, inst, 'bindmouseup', () => mouseUps++)
+    const p1 = nodeOps.createElement('view')
+    nodeOps.insertNode(p1, inst)
+    flushNow()
+
+    const events = decode(batches[0]).filter(f => f[0] === OP.SET_EVENT)
+    expect(events).toHaveLength(2)
+    const tapSign = String(events.find(f => f[3] === 'tap')![4])
+    const mouseSign = String(events.find(f => f[3] === 'mouseup')![4])
+    publishEvent(tapSign, {})
+    publishEvent(mouseSign, {})
+    expect(taps).toBe(1)
+    expect(mouseUps).toBe(1)
+  })
+
   it('keyed MOVE keeps dynamic bindings alive; destroy tears them down in order', () => {
     const batches: unknown[][] = []
     setOpsExecutor(b => batches.push([...b]))

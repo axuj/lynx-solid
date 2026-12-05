@@ -5,6 +5,7 @@
  * fake engine) and assert the final tree plus reactive updates.
  */
 
+import type { FakeEl } from '../helpers/fake-papi'
 import { rmSync, writeFileSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { beforeAll, describe, expect, it } from 'vitest'
@@ -204,6 +205,36 @@ function App() {
 render(() => <App />)
 `
 
+const MULTI_EVENT_SRC = `
+import { render } from '@lynx-solid/runtime'
+import { createSignal, Show } from 'solid-js'
+const log: string[] = []
+;(globalThis as any).__lynxEventLog = log
+function App() {
+  const [show, setShow] = createSignal(true)
+  return (
+    <view class="app">
+      <view class="hide" bindtap={() => setShow(false)}>hide</view>
+      <Show when={show()}>
+        <view
+          class="slider"
+          catchtouchstart={() => log.push('touchstart')}
+          catchtouchmove={() => log.push('touchmove')}
+          catchtouchend={() => log.push('touchend')}
+          catchtouchcancel={() => log.push('touchcancel')}
+          catchmousedown={() => log.push('mousedown')}
+          catchmousemove={() => log.push('mousemove')}
+          catchmouseup={() => log.push('mouseup')}
+        >
+          <view class="track" bindlayoutchange={() => log.push('layout')} />
+        </view>
+      </Show>
+    </view>
+  )
+}
+render(() => <App />)
+`
+
 interface Scene {
   code: string
   templates: ReturnType<typeof compileDomModule>['templates']
@@ -213,10 +244,20 @@ const scenes: Record<string, Scene> = {}
 let counter = 0
 
 beforeAll(() => {
-  for (const [name, src] of Object.entries({ staticDyn: STATIC_DYN_SRC, show: SHOW_SRC, twoShows: TWOSHOWS_SRC, listShow: LISTSHOW_SRC, for: FOR_SRC, app: APP_SRC, appBindtap: APP_BINDTAP_SRC, worklet: WORKLET_SRC, lazy: LAZY_SRC })) {
+  for (const [name, src] of Object.entries({ staticDyn: STATIC_DYN_SRC, show: SHOW_SRC, twoShows: TWOSHOWS_SRC, listShow: LISTSHOW_SRC, for: FOR_SRC, app: APP_SRC, appBindtap: APP_BINDTAP_SRC, multiEvent: MULTI_EVENT_SRC, worklet: WORKLET_SRC, lazy: LAZY_SRC })) {
     scenes[name] = compileDomModule(src)
   }
 })
+
+function findByClass(el: FakeEl, cls: string): FakeEl | undefined {
+  if (el.attrs.class === cls)
+    return el
+  for (const child of el.children) {
+    const hit = findByClass(child, cls)
+    if (hit)
+      return hit
+  }
+}
 
 function resetAll(): void {
   resetOpsBuffer()
@@ -242,6 +283,7 @@ function resetAll(): void {
   delete g.__lynxSetListA
   delete g.__lynxSetListB
   delete g.__lynxReleaseLazy
+  delete g.__lynxEventLog
 }
 
 /** Write the BG module to a temp file, import it, capture ops. */
@@ -628,6 +670,70 @@ describe('lynx template e2e (fork dom pipeline)', () => {
       applyOps(batch)
     expect(card.children[0]!.children.map(c => c.attrs.text)).toEqual(['count: ', '1'])
     expect(card.children).toHaveLength(3)
+  })
+
+  it('keeps every event bound to one template element and tears them all down', async () => {
+    resetAll()
+    const scene = scenes.multiEvent!
+    const host = bootHost()
+    installSkeletons(scene)
+    const received = await runBgModule(scene)
+
+    for (const batch of received)
+      applyOps(batch)
+
+    const app = host.root.children[0]!
+    const slider = findByClass(app, 'slider')!
+    const track = findByClass(app, 'track')!
+
+    // Seven events on one static element + layoutchange on its child. Before
+    // the per-(type,name) store, only the last event of each element kept a
+    // live sign in the BG registry.
+    expect(slider.events.map(e => `${e.eventType}:${e.eventName}`).sort()).toEqual([
+      'catchEvent:mousedown',
+      'catchEvent:mousemove',
+      'catchEvent:mouseup',
+      'catchEvent:touchcancel',
+      'catchEvent:touchend',
+      'catchEvent:touchmove',
+      'catchEvent:touchstart',
+    ])
+    expect(track.events.map(e => `${e.eventType}:${e.eventName}`)).toEqual(['bindEvent:layoutchange'])
+
+    const log = g.__lynxEventLog!
+    const { publishEvent } = await import('../../packages/runtime/src/background/event-registry')
+    for (const name of ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'mousedown', 'mousemove', 'mouseup'])
+      publishEvent(slider.events.find(e => e.eventName === name)!.sign!, {})
+    publishEvent(track.events[0]!.sign!, {})
+    expect(log).toEqual([
+      'touchstart',
+      'touchmove',
+      'touchend',
+      'touchcancel',
+      'mousedown',
+      'mousemove',
+      'mouseup',
+      'layout',
+    ])
+
+    // Hide the slider: teardown must remove every listener and unregister
+    // every sign, not just the last one (the old single-slot store leaked
+    // the rest until the page died).
+    const bound = [...slider.events, ...track.events]
+    received.length = 0
+    publishEvent(app.children[0]!.events.find(e => e.eventName === 'tap')!.sign!, {})
+    await flushPromises()
+    for (const batch of received)
+      applyOps(batch)
+
+    expect(findByClass(app, 'slider')).toBeUndefined()
+    expect(slider.events).toEqual([])
+    expect(track.events).toEqual([])
+
+    log.length = 0
+    for (const ev of bound)
+      publishEvent(ev.sign!, {})
+    expect(log).toEqual([])
   })
 
   it('routes main-thread:bind* + \'main thread\' directive handlers as MT worklets, not BG events', async () => {

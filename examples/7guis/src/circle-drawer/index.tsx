@@ -1,6 +1,13 @@
 import { render } from '@lynx-solid/runtime'
 import { createMemo, createSignal, For, Show } from 'solid-js'
 
+interface PointerLike {
+  detail?: { x?: number }
+  touches?: Array<{ x?: number, pageX?: number, clientX?: number }>
+  x?: number
+  clientX?: number
+}
+
 interface Circle {
   id: number
   x: number
@@ -14,6 +21,14 @@ const maxRadius = 150
 
 const DOUBLE_TAP_DELAY = 300 // ms
 
+// The background thread has no `window` (native has none, the web host runs
+// it in a worker), so the slider cannot derive its track position from
+// `innerWidth`. It measures the track with `boundingClientRect` instead —
+// the same approach as `@lynx-js/lynx-ui-slider` — and feeds the touch x
+// through the measured bounds. `detail.x` is page-relative on native and
+// lynx-view-relative on web, matching what `boundingClientRect` returns.
+const isWeb = typeof SystemInfo !== 'undefined' && String(SystemInfo.platform) === 'web'
+
 let nextId = 0
 
 function App() {
@@ -25,7 +40,16 @@ function App() {
 
   const [lastTapTime, setLastTapTime] = createSignal(0)
   const [lastTapId, setLastTapId] = createSignal(-1)
-  const [isDragging, setIsDragging] = createSignal(false)
+
+  // Slider interaction state. Mirrors lynx-ui-slider: bounds are measured
+  // asynchronously, so the first move waits for the rect before mapping.
+  let trackLeft = 0
+  let trackWidth = 0
+  let trackMeasured = false
+  let measuring = false
+  let pointerActive = false
+  let pendingX: number | null = null
+  let pendingEnd = false
 
   const selectedCircle = createMemo(() => {
     return circles().find(c => c.id === selectedId())
@@ -85,15 +109,140 @@ function App() {
     }
   }
 
-  function updateSliderFromTouch(e: { touches?: Array<{ pageX?: number }>, changedTouches?: Array<{ pageX?: number }> }): void {
-    const touch = e.touches?.[0] ?? e.changedTouches?.[0]
-    if (!touch)
-      return
+  function getWebPointerX(e: PointerLike): number {
+    // Modern web events and boundingClientRect use lynx-view coordinates.
+    // Older web runtimes expose only viewport coordinates for both APIs.
+    const candidates = [
+      e.touches?.[0]?.x,
+      e.x,
+      e.detail?.x,
+      e.touches?.[0]?.clientX,
+      e.clientX,
+    ]
+    for (const candidate of candidates) {
+      if (typeof candidate === 'number' && Number.isFinite(candidate))
+        return candidate
+    }
+    return Number.NaN
+  }
 
-    const trackLeft = (globalThis.window?.innerWidth ?? 375) / 2 - sliderWidth / 2
-    const relativeX = (touch.pageX ?? 0) - trackLeft
-    const percentage = Math.max(0, Math.min(1, relativeX / sliderWidth))
+  function getTouchX(e: PointerLike): number {
+    if (isWeb)
+      return getWebPointerX(e)
+    return Number(e.detail?.x ?? e.touches?.[0]?.pageX)
+  }
+
+  function getMouseX(e: PointerLike): number {
+    if (isWeb)
+      return getWebPointerX(e)
+    const touchX = Number(e.touches?.[0]?.clientX)
+    return Number.isFinite(touchX) ? touchX : Number(e.clientX)
+  }
+
+  function updateBounds(res: { left?: unknown, width?: unknown }): boolean {
+    const left = typeof res.left === 'number' ? res.left : Number.NaN
+    const width = typeof res.width === 'number' ? res.width : Number.NaN
+    if (!Number.isFinite(left) || !Number.isFinite(width) || width <= 0) {
+      trackWidth = 0
+      trackMeasured = false
+      return false
+    }
+    trackLeft = left
+    trackWidth = width
+    trackMeasured = true
+    return true
+  }
+
+  function applySliderX(x: number): void {
+    if (!Number.isFinite(x) || trackWidth <= 0)
+      return
+    const percentage = Math.max(0, Math.min(1, (x - trackLeft) / trackWidth))
     setSliderValue(minRadius + percentage * (maxRadius - minRadius))
+  }
+
+  function measureBounds(): void {
+    if (measuring)
+      return
+    measuring = true
+    lynx.createSelectorQuery()
+      .select('#radius-slider-track')
+      .invoke({
+        method: 'boundingClientRect',
+        params: {
+          androidEnableTransformProps: true,
+          iosEnableTransformProps: true,
+          harmonyEnableTransformProps: true,
+        },
+        success: (res: { left?: unknown, width?: unknown }) => {
+          measuring = false
+          if (updateBounds(res)) {
+            const x = pendingX
+            pendingX = null
+            if (x !== null)
+              applySliderX(x)
+            if (pendingEnd)
+              finishSliderInteraction()
+          }
+          else if (pendingEnd) {
+            finishSliderInteraction()
+          }
+        },
+        fail: () => {
+          measuring = false
+          if (pendingEnd)
+            finishSliderInteraction()
+        },
+      })
+      .exec()
+  }
+
+  function finishSliderInteraction(): void {
+    pointerActive = false
+    pendingEnd = false
+    pendingX = null
+  }
+
+  function handleSliderStart(x: number): void {
+    if (!Number.isFinite(x))
+      return
+    pointerActive = true
+    pendingEnd = false
+    pendingX = x
+    trackMeasured = false
+    measureBounds()
+  }
+
+  function handleSliderMove(x: number): void {
+    if (!pointerActive || !Number.isFinite(x))
+      return
+    if (!trackMeasured || trackWidth <= 0) {
+      pendingX = x
+      measureBounds()
+      return
+    }
+    applySliderX(x)
+  }
+
+  function handleSliderEnd(): void {
+    pointerActive = false
+    if (pendingX !== null && !trackMeasured && measuring) {
+      pendingEnd = true
+      return
+    }
+    finishSliderInteraction()
+  }
+
+  function onSliderLayout(e: { detail?: { width?: number }, params?: { width?: number } }): void {
+    const width = Number(e.detail?.width ?? e.params?.width)
+    if (Number.isFinite(width) && width > 0) {
+      trackWidth = width
+      trackMeasured = false
+      measureBounds()
+    }
+    else {
+      trackWidth = 0
+      trackMeasured = false
+    }
   }
 
   function push(): void {
@@ -131,6 +280,7 @@ function App() {
     <view
       style={{ width: '100%', height: '100vh', minHeight: '400px', backgroundColor: '#f0f0f0', position: 'relative' }}
       bindtap={onCanvasTap}
+      bindmouseup={handleSliderEnd}
     >
       <Show when={circles().length === 0}>
         <text
@@ -222,34 +372,39 @@ function App() {
             </text>
 
             <view
-              style={{ width: `${sliderWidth}px`, height: '6px', backgroundColor: '#e0e0e0', borderRadius: '3px', position: 'relative' }}
-              bindtouchstart={(e) => {
-                setIsDragging(true)
-                updateSliderFromTouch(e)
-              }}
-              bindtouchmove={(e) => {
-                if (isDragging())
-                  updateSliderFromTouch(e)
-              }}
-              bindtouchend={() => setIsDragging(false)}
+              style={{ width: `${sliderWidth}px`, padding: '10px 0px', position: 'relative' }}
+              consume-slide-event={[[-180, 180]]}
+              catchtouchstart={e => handleSliderStart(getTouchX(e))}
+              catchtouchmove={e => handleSliderMove(getTouchX(e))}
+              catchtouchend={handleSliderEnd}
+              catchtouchcancel={handleSliderEnd}
+              catchmousedown={e => handleSliderStart(getMouseX(e))}
+              catchmousemove={e => handleSliderMove(getMouseX(e))}
+              catchmouseup={handleSliderEnd}
             >
               <view
-                style={{ position: 'absolute', left: '0px', top: '0px', height: '6px', width: `${fillWidth()}px`, backgroundColor: '#0077ff', borderRadius: '3px' }}
-              />
-              <view
-                style={{
-                  position: 'absolute',
-                  top: '-7px',
-                  left: `${fillWidth() - 10}px`,
-                  width: '20px',
-                  height: '20px',
-                  backgroundColor: '#0077ff',
-                  borderRadius: '10px',
-                  borderWidth: '2px',
-                  borderColor: '#fff',
-                  boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
-                }}
-              />
+                id="radius-slider-track"
+                style={{ width: `${sliderWidth}px`, height: '6px', backgroundColor: '#e0e0e0', borderRadius: '3px', position: 'relative' }}
+                bindlayoutchange={onSliderLayout}
+              >
+                <view
+                  style={{ position: 'absolute', left: '0px', top: '0px', height: '6px', width: `${fillWidth()}px`, backgroundColor: '#0077ff', borderRadius: '3px' }}
+                />
+                <view
+                  style={{
+                    position: 'absolute',
+                    top: '-7px',
+                    left: `${fillWidth() - 10}px`,
+                    width: '20px',
+                    height: '20px',
+                    backgroundColor: '#0077ff',
+                    borderRadius: '10px',
+                    borderWidth: '2px',
+                    borderColor: '#fff',
+                    boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
+                  }}
+                />
+              </view>
             </view>
 
             <view style={{ width: `${sliderWidth}px`, display: 'flex', flexDirection: 'row', justifyContent: 'space-between', marginTop: '8px' }}>

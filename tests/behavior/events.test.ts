@@ -92,6 +92,44 @@ describe('event registration (bind props -> SET_EVENT + registry)', () => {
     expect(seen).toBe('second')
   })
 
+  it('keeps two different events on one dynamic element; removing one leaves the other live', async () => {
+    const received = collectOps()
+    const log: string[] = []
+    const page = createPageRoot()
+    const view = renderer.createElement('view')
+
+    renderer.setProp(view, 'bindtap', () => log.push('tap'))
+    renderer.setProp(view, 'bindmouseup', () => log.push('mouseup'))
+    renderer.insert(page, view)
+    await flushPromises()
+
+    const frames = received[0] as unknown[]
+    const events: Array<{ type: string, name: string, sign: string }> = []
+    for (let i = 0; i < frames.length; i++) {
+      if (frames[i] === OP.SET_EVENT) {
+        events.push({
+          type: String(frames[i + 2]),
+          name: String(frames[i + 3]),
+          sign: String(frames[i + 4]),
+        })
+      }
+    }
+    expect(events.map(e => `${e.type}:${e.name}`).sort()).toEqual(['bindEvent:mouseup', 'bindEvent:tap'])
+
+    const tap = events.find(e => e.name === 'tap')!
+    const mouseUp = events.find(e => e.name === 'mouseup')!
+    publishEvent(tap.sign, {})
+    publishEvent(mouseUp.sign, {})
+    expect(log).toEqual(['tap', 'mouseup'])
+
+    received.length = 0
+    renderer.setProp(view, 'bindtap', undefined)
+    await flushPromises()
+    publishEvent(tap.sign, {})
+    publishEvent(mouseUp.sign, {})
+    expect(log).toEqual(['tap', 'mouseup', 'mouseup'])
+  })
+
   it('removing the handler sends REMOVE_EVENT and unregisters the sign', async () => {
     const received = collectOps()
     let called = false
