@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// The two apps under `apps/` install *published* `@lynx-solid/*`,
-// so their lockfiles describe the last release, not this checkout. Verifying
-// the next release means putting the app into the state that release would
+// The two apps under `apps/` install *published* `@lynx-solid/*`, not this
+// checkout; their lockfiles are install output (`apps/*/nub.lock` is ignored)
+// and resolve from the pins in their manifests. Verifying the next release
+// means putting the app into the state that release would
 // ship: the three packages packed exactly as `npm publish` would send them,
 // plus the companion versions this repository is built against.
 //
@@ -13,7 +14,7 @@
 // the packed plugin's own dependencies.
 
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import process from 'node:process'
@@ -77,7 +78,11 @@ function restoreInterruptedRun(appDir) {
   if (!text.includes('.release/artifacts') && !text.includes('.release\\artifacts'))
     return
   step('an earlier run was interrupted — restoring the app first')
-  execFileSync('git', ['checkout', '--', 'package.json', 'nub.lock'], { cwd: appDir, stdio: 'inherit' })
+  execFileSync('git', ['checkout', '--', 'package.json'], { cwd: appDir, stdio: 'inherit' })
+  // The app lockfile is install output (`apps/*/nub.lock` is ignored), so git
+  // cannot restore it. A killed run can leave tarball entries behind; drop it
+  // and let install resolve from the manifest git just restored.
+  rmSync(path.join(appDir, 'nub.lock'), { force: true })
   run('nub', ['install'], appDir)
 }
 

@@ -3,6 +3,7 @@
   "type": "module",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "nub@0.9.7",
   "description": "A desktop app: Solid on Lynx inside the Lynxtron shell",
   "homepage": "https://axuj.github.io/lynx-solid/",
   "repository": {

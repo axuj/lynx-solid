@@ -1,4 +1,8 @@
 node_modules/
+# `apps/*` are outside the workspace and install the published release, not
+# this checkout. Their lockfiles are install output: a fresh clone resolves
+# from the pins in package.json, and the repository keeps no copy.
+apps/*/nub.lock
 dist/
 dist-dev/
 dist-ifr/
