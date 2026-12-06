@@ -114,6 +114,13 @@ function rawLynx() {
 
 export default defineConfig({
   environments: { lynx: {} },
+  // Lynx ships single-file packages. Bare Rsbuild splits shared modules into
+  // a runtime chunk, and the MT entry's startup is then gated on that chunk —
+  // which only the background section loads. MT runs its modules never, so
+  // `renderPage` / `processData` / `rawPatchUpdate` are all missing and every
+  // PAPI call dies with `… is not a function`. Rspeedy defaulted this off;
+  // `pluginSolidLynx` restores it for bare Rsbuild. Same here.
+  splitChunks: false,
   source: {
     // 0.129 ships the worklet runtime as ESM source that uses ES2021 syntax
     // (`??=`), which Lepus (the MT encoder) rejects with `expecting ';'`.
