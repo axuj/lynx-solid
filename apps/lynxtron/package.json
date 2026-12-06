@@ -26,8 +26,8 @@
     "typecheck": "tsc --noEmit -p ./tsconfig.json"
   },
   "dependencies": {
-    "@lynx-solid/plugin": "^0.2.1",
-    "@lynx-solid/runtime": "^0.2.1",
+    "@lynx-solid/plugin": "^0.2.2",
+    "@lynx-solid/runtime": "^0.2.2",
     "solid-js": "2.0.3"
   },
   "devDependencies": {

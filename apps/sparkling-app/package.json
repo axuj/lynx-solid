@@ -28,7 +28,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@lynx-solid/runtime": "^0.2.1",
+    "@lynx-solid/runtime": "^0.2.2",
     "solid-js": "2.0.3",
     "sparkling-navigation": "^2.0.1"
   },
@@ -38,7 +38,7 @@
     "@lynx-js/rspeedy": "^0.18.5",
     "@lynx-js/tailwind-preset": "^0.5.1",
     "@lynx-js/types": "4.4.2",
-    "@lynx-solid/plugin": "^0.2.1",
+    "@lynx-solid/plugin": "^0.2.2",
     "@rsbuild/core": "2.3.2",
     "@rspack/core": "^2.3.2",
     "rsbuild-plugin-tailwindcss": "^0.2.4",
