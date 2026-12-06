@@ -1,7 +1,7 @@
 /**
  * Repro: elk white-screen — the first frame must carry INSERT-to-page.
- * Compiled via the real fork pipeline (wrapConditionals + async-to-promises),
- * then executed; asserts the page-root insert survives the compiled shape of
+ * Compiled via the real fork pipeline (wrapConditionals), then executed;
+ * asserts the page-root insert survives the compiled shape of
  * Switch/Match + Loading + pending async memo.
  */
 import { rmSync, writeFileSync } from 'node:fs'

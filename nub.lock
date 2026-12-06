@@ -103,9 +103,6 @@ importers:
       '@tanstack/solid-router':
         specifier: 2.0.0-rc.9
         version: 2.0.0-rc.9(@solidjs/web@2.0.3(solid-js@2.0.3))(solid-js@2.0.3)
-      babel-plugin-transform-async-to-promises:
-        specifier: ^0.8.18
-        version: 0.8.18
       html-entities:
         specifier: ^2.6.0
         version: 2.6.0
@@ -869,9 +866,6 @@ importers:
       '@lynx-js/react':
         specifier: 'catalog:'
         version: 0.129.4(@lynx-js/types@4.4.2)(@types/react@18.3.31)
-      babel-plugin-transform-async-to-promises:
-        specifier: ^0.8.18
-        version: 0.8.18
       html-entities:
         specifier: ^2.6.0
         version: 2.6.0
@@ -4269,9 +4263,6 @@ packages:
     resolution: {integrity: sha512-M762rNHfSF1EV3SLtnCJXFoQbbIIz0OyRwnCmV0KPC7qosSfCO0QLTSuJX3ayAebubhE6oYBAYPrBA5ljowaZg==}
     peerDependencies:
       '@babel/core': ^7.4.0 || ^8.0.0-0 <8.0.0
-
-  babel-plugin-transform-async-to-promises@0.8.18:
-    resolution: {integrity: sha512-WpOrF76nUHijnNn10eBGOHZmXQC8JYRME9rOLxStOga7Av2VO53ehVFvVNImMksVtQuL2/7ZNxEgxnx7oo/3Hw==}
 
   babel-plugin-transform-rename-import@2.3.0:
     resolution: {integrity: sha512-dPgJoT57XC0PqSnLgl2FwNvxFrWlspatX2dkk7yjKQj5HHGw071vAcOf+hqW8ClqcBDMvEbm6mevn5yHAD8mlQ==}
@@ -11225,8 +11216,6 @@ snapshots:
       '@babel/helper-define-polyfill-provider': 0.6.8(@babel/core@7.29.7)
     transitivePeerDependencies:
       - supports-color
-
-  babel-plugin-transform-async-to-promises@0.8.18: {}
 
   babel-plugin-transform-rename-import@2.3.0: {}
 

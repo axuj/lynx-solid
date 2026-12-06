@@ -9,16 +9,17 @@
  * thread:
  *
  *   - initial bundle: PlainDep / WorkletDep / FakeCard templates, no lazy one;
- *   - lazy bundle: FakeLazyCard (re-exported from `dist/lazy.js`) and the
+ *   - lazy bundle: FakeLazyCard (re-exported from `published/lazy.js`) and the
  *     fixture's own LazyChild, each in its own section;
  *   - BG `registerTemplate(id)` ⊆ MT `registerSkeleton(id)` in every section,
  *     including modules that ModuleConcatenation folded into the entry chunk;
  *   - the worklet registration still reaches the MT (allowlist unaffected).
  *
- * The dependency mirrors `@lynx-js/lynx-ui`'s shipped shape: `dist/index.js`
- * is plain ESM re-exporting raw JSX from `dist/*.jsx`. The `.js` goes through
- * `solid:deps-swc`; the `.jsx` inherits the background layer and is compiled
- * by skeleton-loader, so it produces a template without a worklet.
+ * The dependency mirrors `@lynx-js/lynx-ui`'s shipped shape: `published/index.js`
+ * is plain ESM re-exporting raw JSX from `published/*.jsx` (`published/` stands
+ * in for a published package's `dist/`, which this repo gitignores). The `.js`
+ * goes through `solid:deps-swc`; the `.jsx` inherits the background layer and
+ * is compiled by skeleton-loader, so it produces a template without a worklet.
  *
  * The dependency is copied under a unique package name so parallel runs cannot
  * see each other's files, and everything is removed afterwards.
@@ -155,8 +156,8 @@ describe('MT template injection build', () => {
       const plainIds = templateIds(path.join(packageDir, 'src/PlainDep.jsx'))
       const workletIds = templateIds(path.join(packageDir, 'src/WorkletDep.jsx'))
       const lazyChildIds = templateIds(path.join(packageDir, 'src/LazyChild.jsx'))
-      const fakeCardIds = templateIds(path.join(packageDir, 'dist/Card.jsx'))
-      const fakeLazyIds = templateIds(path.join(packageDir, 'dist/LazyCard.jsx'))
+      const fakeCardIds = templateIds(path.join(packageDir, 'published/Card.jsx'))
+      const fakeLazyIds = templateIds(path.join(packageDir, 'published/LazyCard.jsx'))
       for (const ids of [plainIds, workletIds, lazyChildIds, fakeCardIds, fakeLazyIds])
         expect(ids.length).toBeGreaterThan(0)
 

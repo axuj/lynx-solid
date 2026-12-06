@@ -94,7 +94,6 @@ export function compileDomModule(
       plugins: ['typescript', 'jsx', 'importAttributes'],
     },
     plugins: [
-      [require.resolve('babel-plugin-transform-async-to-promises'), {}],
       [jsxLynxPlugin.default, {
         generate: 'dom',
         moduleName,

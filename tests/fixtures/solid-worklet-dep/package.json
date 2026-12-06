@@ -4,8 +4,8 @@
   "version": "0.0.0",
   "private": true,
   "exports": {
-    ".": "./dist/index.js",
+    ".": "./published/index.js",
     "./components": "./src/index.jsx",
-    "./lazy": "./dist/lazy.js"
+    "./lazy": "./published/lazy.js"
   }
 }

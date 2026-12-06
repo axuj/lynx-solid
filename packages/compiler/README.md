@@ -7,8 +7,8 @@ Solid JSX → Lynx skeletons.
   Babel plugin that lowers JSX to `template`/`createComponent` calls and
   extracts the static MT template code;
 - `dist/index.js` — `compileDomModule()`, the single-pass pipeline (fork plugin +
-  TypeScript preset + async-to-promises) that produces the BG module and carries
-  the extracted templates on `file.metadata`;
+  TypeScript preset) that produces the BG module and carries the extracted
+  templates on `file.metadata`;
 - worklet utilities used to split `main-thread` directives into their own module.
 
 You normally get this package transitively through `@lynx-solid/plugin`. It is
