@@ -26,12 +26,12 @@ import { $PROXY } from 'solid-js'
 
 import { errorMessage, errorStack } from '../internal/error'
 import { applyMainThreadKey, applyPlainAttr } from './attr-core'
-import { parseEventKey, register } from './event-registry'
+import { parseEventKey, register, unregister } from './event-registry'
 import { scheduleFlush } from './flush'
 import { nodeOps } from './node-ops'
 import { sink } from './ops-sink'
 import { MARKER_ID_BASE, ShadowElement } from './shadow-element'
-import { resetTemplateEvents, trackTemplateEvent } from './template-events'
+import { resetTemplateEvents, trackTemplateEvent, untrackTemplateEvent } from './template-events'
 
 export interface LynxTemplateMeta {
   /** DFS offsets of the elements referenced by dynamic bindings. */
@@ -346,27 +346,48 @@ export function ref(fn: (el: unknown) => void, id: number): void {
 
 /** dom-runtime setAttribute: value-diffed attribute binding. */
 export function setAttribute(root: LynxTemplateInstance, el: number | ShadowElement, key: string, value: unknown, prev?: unknown): void {
+  const id = toId(el)
+  // lynx event bindings (`bindtap`, `catchinput`, ...) go through the event
+  // registry (sign + SET_EVENT / REMOVE_EVENT), not SET_PROP.
+  //
+  // Handled before the `value === prev` guard: compiled bindings call
+  // `setAttribute` with no prev argument, so a cleared handler (undefined)
+  // would otherwise compare equal to the missing prev and never remove the
+  // tracking entry. Presence of a tracked binding, not prev, decides whether
+  // there is anything to remove — same contract as node-ops.setProperty.
+  const event = parseEventKey(key)
+  if (event) {
+    if (typeof value === 'function') {
+      if (value === prev)
+        return
+      // as: cross-boundary — typeof function narrows to Function only; the
+      // event callback's real signature is convention-defined by the event
+      // system (same as the original register(value as …)).
+      const sign = register(value as (data: unknown) => void)
+      sink.setEvent(id, event.type, event.name, sign)
+      // Template-internal ids have no shadow node — track so instance death
+      // can ship REMOVE_EVENT + unregister (see template-events.ts).
+      trackTemplateEvent(id, { type: event.type, name: event.name, sign })
+      scheduleFlush()
+    }
+    else {
+      // Non-function value clears the binding (undefined, null, or anything
+      // else) — no event, no SET_PROP, mirroring node-ops. Nothing tracked
+      // means nothing to ship, so don't schedule an empty batch either.
+      const tracked = untrackTemplateEvent(id, event.type, event.name)
+      if (tracked) {
+        unregister(tracked.sign)
+        sink.removeEvent(id, event.type, event.name)
+        scheduleFlush()
+      }
+    }
+    return
+  }
   if (value === prev)
     return
-  const id = toId(el)
   // `main-thread:` namespace (ref / bind* worklet dispatch) — shared with
   // node-ops.setProperty (attr-core).
   if (applyMainThreadKey(id, key, value)) {
-    scheduleFlush()
-    return
-  }
-  // lynx event bindings (`bindtap`, `catchinput`, ...) go through
-  // the event registry (sign + SET_EVENT), not SET_PROP.
-  const event = parseEventKey(key)
-  if (event && typeof value === 'function') {
-    // as: cross-boundary — typeof function narrows to Function only; the
-    // event callback's real signature is convention-defined by the event
-    // system (same as the original register(value as …)).
-    const sign = register(value as (data: unknown) => void)
-    sink.setEvent(id, event.type, event.name, sign)
-    // Template-internal ids have no shadow node — track so instance death
-    // can ship REMOVE_EVENT + unregister (see template-events.ts).
-    trackTemplateEvent(id, { type: event.type, name: event.name, sign })
     scheduleFlush()
     return
   }

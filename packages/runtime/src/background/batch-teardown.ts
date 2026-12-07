@@ -92,8 +92,7 @@ export function flushBatchTeardown(): void {
 
   // 2) template-internal events (id-keyed store, same removal convention).
   for (const ev of takeTemplateEvents(ids)) {
-    if (ev.sign)
-      unregister(ev.sign)
+    unregister(ev.sign)
     sink.removeEvent(ev.id, ev.type, ev.name)
   }
 

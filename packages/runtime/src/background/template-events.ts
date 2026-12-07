@@ -14,6 +14,10 @@
  * One element can bind several different events (a slider root binds touch,
  * mouse and cancel handlers on the same view). They are keyed per
  * (type, name); only a rebind of the *same* event supersedes its old sign.
+ *
+ * Entries leave the store two ways: the whole dying id range at drain
+ * (takeTemplateEvents), or one binding whose prop turned into a non-function
+ * value (untrackTemplateEvent — the caller ships REMOVE_EVENT right away).
  */
 
 import { unregister } from './event-registry'
@@ -21,7 +25,7 @@ import { unregister } from './event-registry'
 export interface TrackedTemplateEvent {
   type: string
   name: string
-  sign?: string
+  sign: string
 }
 
 const templateEvents = new Map<number, Map<string, TrackedTemplateEvent>>()
@@ -45,6 +49,26 @@ export function trackTemplateEvent(id: number, ev: TrackedTemplateEvent): void {
   if (prev?.sign && prev.sign !== ev.sign)
     unregister(prev.sign)
   events.set(key, ev)
+}
+
+/**
+ * Drop one tracked binding — a template id whose event prop turned into a
+ * non-function value (undefined / null / anything else). Returns the entry so
+ * the caller can unregister the sign and ship REMOVE_EVENT; `undefined` when
+ * this element never had that event bound.
+ */
+export function untrackTemplateEvent(id: number, type: string, name: string): TrackedTemplateEvent | undefined {
+  const events = templateEvents.get(id)
+  if (!events)
+    return undefined
+  const key = eventKey(type, name)
+  const ev = events.get(key)
+  if (!ev)
+    return undefined
+  events.delete(key)
+  if (!events.size)
+    templateEvents.delete(id)
+  return ev
 }
 
 /** Collect + forget every tracked event among `ids` (dying id ranges). */
