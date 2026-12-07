@@ -22,7 +22,10 @@ function quote(part) {
 
 export function runAgent(cwd, args) {
   const command = [npx, '--yes', 'agent-lynx', ...args].map(quote).join(' ')
-  return spawnSync(command, { cwd, encoding: 'utf8', shell: true })
+  // Without a timeout a wedged DevTool socket leaves this blocked in the pipe
+  // wait forever: the caller's own deadline only runs between calls, so it
+  // never gets a chance to fire. `npx` alone takes a few seconds to start.
+  return spawnSync(command, { cwd, encoding: 'utf8', shell: true, timeout: 30_000 })
 }
 
 export function agent(cwd, args) {
