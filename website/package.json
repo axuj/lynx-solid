@@ -8,7 +8,7 @@
     "prepare-examples": "node scripts/prepare-examples.mjs",
     "dev": "rspress dev --port 3100 --host 0.0.0.0",
     "dev:full": "npm run prepare-examples && rspress dev --port 3100 --host 0.0.0.0",
-    "build": "npm run prepare-examples && rspress build",
+    "build:site": "npm run prepare-examples && rspress build",
     "preview": "rspress preview",
     "typecheck": "node scripts/typecheck.mjs"
   },

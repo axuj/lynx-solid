@@ -43,7 +43,7 @@
   },
   "scripts": {
     "build": "rslib build",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -p tsconfig.json"
   },
   "publishConfig": {
     "access": "public"

@@ -58,7 +58,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -p tsconfig.json"
   },
   "publishConfig": {
     "access": "public"

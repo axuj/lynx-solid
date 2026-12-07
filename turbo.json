@@ -1,0 +1,50 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**", "babel-plugin-jsx-lynx/dist/**"]
+    },
+    "build:ifr": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist-ifr/**"],
+      "env": ["LYNX_MT_IFR"]
+    },
+    "build:fork-plugin": {
+      "outputs": ["babel-plugin-jsx-lynx/dist/**"]
+    },
+    "typecheck": {
+      "dependsOn": ["^build"],
+      "outputs": []
+    },
+    "//#lint:eslint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!**/*.md",
+        "!**/*.mdx",
+        "!**/*.{png,jpg,jpeg,gif,webp,svg,ico}",
+        "!.github/**",
+        "!.agents/**"
+      ],
+      "outputs": []
+    },
+    "dev": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "persistent": true,
+      "interruptible": true,
+      "outputs": [],
+      "env": ["LYNX_DEV_PORT", "LYNX_DEV_HOST", "LYNX_MT_IFR", "DEVICE_REPORT_URL", "DEVICE_TAP_WAIT_MS"]
+    },
+    "@lynx-solid/dev-code-splitting#build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**"],
+      "env": ["DOCS_BASE", "DOCS_ORIGIN", "LYNX_ASSET_PREFIX", "LYNX_WEB_ASSET_PREFIX", "LYNX_ENGINE_VERSION"]
+    },
+    "@lynx-solid/dev-device-lab#build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**"],
+      "env": ["DEVICE_REPORT_URL", "DEVICE_TAP_WAIT_MS"]
+    }
+  }
+}

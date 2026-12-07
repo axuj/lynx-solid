@@ -1,23 +1,27 @@
 /**
- * Pre-build script that scans local examples and generates metadata + copies
- * source files to docs/public/examples/ for the <Go> component to consume.
+ * Docs pre-build: build the example arms through turborepo, then copy their
+ * sources and bundles into `docs/public/examples/` for the <Go> component.
  *
  * Adapted from the prepare-examples step of the vue-lynx docs site
  * (https://github.com/Huxpro/vue-lynx, Apache-2.0): instead of publishing
- * @lynx-example/* npm packages, local examples/ sources and their
- * prebuilt dist/ bundles are copied verbatim so <Go> can show code (text
- * files), run the web preview (*.web.bundle) and offer the QR/native bundle
- * (*.lynx.bundle) straight from the docs site.
+ * @lynx-example/* npm packages, local examples/ sources and their prebuilt
+ * dist/ bundles are copied verbatim so <Go> can show code (text files), run the
+ * web preview (*.web.bundle) and offer the QR/native bundle (*.lynx.bundle)
+ * straight from the docs site.
  *
- * dist/ is gitignored, so this script owns it: an arm is rebuilt when it is
- * missing, when it carries dev-form output, or when the inputs it was last
- * built from (the example's sources plus the library packages it inlines) no
- * longer match — the inputs are recorded in `website/.cache/` at build time,
- * so nothing has to be deleted by hand. Pass `--force` (or
- * PREPARE_EXAMPLES_FORCE=1) to rebuild every arm regardless.
+ * Turborepo owns the cache: `turbo run build --filter=./examples/*` builds the
+ * shipped arms (and the library packages they depend on) and restores
+ * unchanged ones from its content-addressed cache; `turbo run build:ifr` does
+ * the same for the MT-IFR arms. This script wipes the output directories first
+ * (a cache restore never deletes files a previous build or dev run left
+ * behind), passes the machine's docs base/origin, and keeps the packaging and
+ * validation steps turbo cannot do: copy sources, write
+ * `example-metadata.json`, merge the IFR bundles, gzip, and refuse dev-form or
+ * wrong-publicPath output. Pass `--force` (or PREPARE_EXAMPLES_FORCE=1) to
+ * bypass the cache and rebuild every arm.
  */
 
-import { execSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
@@ -35,18 +39,9 @@ const EXAMPLES_DEST = path.resolve(WEBSITE_ROOT, 'docs/public/examples')
 // `https://github.com/<org>/<repo>/tree/main/examples`.
 const EXAMPLE_GIT_BASE_URL = ''
 
-// Example bundles inline the library packages, so rebuilding the lib makes
-// every arm stale even when no example source changed. [src, dist] pairs.
-const LIB_PACKAGES = [
-  ['packages/plugin/src', 'packages/plugin/dist'],
-  ['packages/runtime/src', 'packages/runtime/dist'],
-  ['packages/compiler/src', 'packages/compiler/dist'],
-  ['packages/compiler/babel-plugin-jsx-lynx/src', 'packages/compiler/babel-plugin-jsx-lynx/dist'],
-].map(([src, dist]) => ({ src: path.join(REPO_ROOT, src), dist: path.join(REPO_ROOT, dist) }))
-
-// A dependency bump changes what the bundler emits without touching any source
-// file, so the root lockfile counts as an input to every arm as well.
-const DEP_LOCKFILE = path.join(REPO_ROOT, 'nub.lock')
+// The turbo binary from the workspace install. Spawning it through node keeps
+// this working on Windows, where the `.bin/turbo` shim is a shell script.
+const TURBO_BIN = path.join(REPO_ROOT, 'node_modules/turbo/bin/turbo')
 
 // On hosting with slow native fetchers, pre-gzip *.lynx.bundle so QR/device
 // fetches stay small. Off by default locally.
@@ -71,9 +66,6 @@ function webAssetPrefixFor(example) {
 const DOCS_DEV_PORT = 3100
 const DOCS_ORIGIN = process.env.DOCS_ORIGIN
   ?? (process.env.LYNX_DEV_HOST ? `http://${process.env.LYNX_DEV_HOST}:${DOCS_DEV_PORT}` : '')
-function nativeAssetPrefixFor(example) {
-  return `${DOCS_ORIGIN.replace(/\/+$/, '')}${webAssetPrefixFor(example)}`
-}
 
 // File extensions to skip (binary assets in src/)
 const BINARY_EXTENSIONS = new Set([
@@ -112,7 +104,7 @@ const BINARY_EXTENSIONS = new Set([
 // (MT-IFR staging of solid's one-shot build + signals) and `.tanstack`
 // (router-plugin scratch) are build output; neither belongs in the published
 // copy or the rebuild stamps.
-const SKIP_DIRS = new Set(['node_modules', 'dist', 'dist-dev', 'dist-ifr', '.cache', '.git', '.data', '.lynx', '.rspeedy', '.rslib', '.lynx-solid', '.tanstack'])
+const SKIP_DIRS = new Set(['node_modules', 'dist', 'dist-dev', 'dist-ifr', '.cache', '.git', '.data', '.lynx', '.rspeedy', '.rslib', '.lynx-solid', '.tanstack', '.turbo'])
 
 // Examples the MT-IFR guide embeds with the IFR arm on. Their configs read
 // `LYNX_MT_IFR` (the switch and the output dir both follow it), so the second
@@ -312,26 +304,12 @@ function processExample(exampleName) {
   const distSrcDir = path.join(srcDir, 'dist')
   const distDestDir = path.join(destDir, 'dist')
   if (fs.existsSync(distSrcDir)) {
-    // Second gate right before copying: `rsbuild dev` may have rewritten dist
-    // after the top-level gate ran.
-    const evidence = findDevFormEvidence(distSrcDir)
-    if (evidence.length) {
-      console.error(`✗ ${exampleName}: dist went dev-form during prepare (${evidence.join(', ')})`)
-      console.error('  stop the example dev server (pm2 stop dev-*), rebuild it, then rerun')
-      process.exit(1)
-    }
     copyDirRecursive(distSrcDir, distDestDir)
     // The IFR arm is built into its own directory by the example's config (see
     // LYNX_MT_IFR there); publish it inside dist/ under a suffix so it travels
     // with the static assets it references.
     const ifrSrcDir = path.join(srcDir, 'dist-ifr')
     if (fs.existsSync(ifrSrcDir)) {
-      const ifrEvidence = findDevFormEvidence(ifrSrcDir)
-      if (ifrEvidence.length) {
-        console.error(`✗ ${exampleName}: dist-ifr went dev-form during prepare (${ifrEvidence.join(', ')})`)
-        console.error('  stop the example dev server (pm2 stop dev-*), rebuild it, then rerun')
-        process.exit(1)
-      }
       for (const file of fs.readdirSync(ifrSrcDir)) {
         if (!file.endsWith('.lynx.bundle'))
           continue
@@ -391,56 +369,17 @@ function gzipLynxBundlesInPlace(dir) {
 }
 
 // ---------------------------------------------------------------------------
-// Freshness: dev-form dist detection + rebuild planning.
-// A dev server (dev.writeToDisk defaults true) writes development bundles
-// straight into examples/<name>/dist/ — unminified, carrying
-// __DEBUG_METADATA_RELEASE__ (lynx env) / a readable rspack module map (web
-// env) and a dist/.lynx/ work dir. Packaging those would ship dev bundles into
-// the docs site, so an arm showing that evidence is rebuilt from scratch; if it
-// still looks dev-form after the rebuild, a dev server owns the directory and
-// the run hard-fails.
+// Output validation. `pluginSolidLynx` sends dev output to `dist-dev/`, so a
+// production `dist/` should never carry dev-form bundles; these checks are an
+// assertion, not a rebuild trigger. A hit means something bypassed the plugin
+// (an old `rspeedy dev`, or a config that does not register it), and publishing
+// it would ship unminified bundles carrying debug metadata.
 // ---------------------------------------------------------------------------
 
 const DEV_MARKERS = [
   '__DEBUG_METADATA_RELEASE__', // debug-metadata banner (lynx environment)
   'var __webpack_modules__ = ', // unminified rspack runtime (web environment)
 ]
-
-/**
- * Newest file mtime under dir. The directory's own mtime is unreliable:
- * overwriting an existing file does not touch it — always take the max over
- * the files inside.
- */
-function maxMtime(dir, skipDirs = SKIP_DIRS, skipFile = () => false) {
-  let max = 0
-  if (!fs.existsSync(dir))
-    return max
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (skipDirs.has(entry.name) || skipFile(entry.name))
-      continue
-    const full = path.join(dir, entry.name)
-    if (entry.isDirectory()) {
-      max = Math.max(max, maxMtime(full, skipDirs, skipFile))
-    }
-    else {
-      try {
-        max = Math.max(max, fs.statSync(full).mtimeMs)
-      }
-      catch {}
-    }
-  }
-  return max
-}
-
-/** mtime of a single file (0 when it is missing). */
-function fileMtime(file) {
-  try {
-    return fs.statSync(file).mtimeMs
-  }
-  catch {
-    return 0
-  }
-}
 
 /**
  * Dev-form evidence inside an example's dist: marker strings in the
@@ -503,118 +442,46 @@ function missingWebPrefix(distDir, prefix) {
   return hits
 }
 
-/** Source files that never affect bundles (avoid stale-warning noise). */
-function isNonBuildInput(name) {
-  return name.endsWith('.md') || /^preview-image\./.test(name)
-}
-
-// Which arm was built from which inputs. Comparing a bundle's mtime against its
-// sources' mtime does not converge: a bundler is free to leave an unchanged
-// output alone, and checked-out files can carry mtimes that a build never
-// overtakes. Recording the input signature at build time is stable across both.
-const STAMP_FILE = path.join(WEBSITE_ROOT, '.cache/prepare-examples.json')
-
-function readStamps() {
-  try {
-    return JSON.parse(fs.readFileSync(STAMP_FILE, 'utf-8'))
-  }
-  catch {
-    return {}
-  }
-}
-
-function saveStamps(stamps) {
-  fs.mkdirSync(path.dirname(STAMP_FILE), { recursive: true })
-  fs.writeFileSync(STAMP_FILE, `${JSON.stringify(stamps, null, 2)}\n`)
-}
-
-/** Newest input of the library packages: their sources plus the lockfile. */
-function libSignature() {
-  return LIB_PACKAGES.reduce(
-    (max, { src }) => Math.max(max, maxMtime(src)),
-    fileMtime(DEP_LOCKFILE),
-  )
-}
-
-/** Newest build output across the library packages (an input to every arm). */
-function libDistMtime() {
-  return LIB_PACKAGES.reduce((max, { dist }) => Math.max(max, maxMtime(dist)), 0)
-}
-
 /**
- * Decide which example arms need a build.
+ * Build every arm through turbo.
  *
- * An arm is rebuilt when it is missing, when it carries dev-form output, when
- * its web bundle lacks the docs publicPath, or when the inputs it was last built
- * from (the example's sources, the lockfile, and the library packages it
- * inlines) no longer match. `--force` rebuilds everything.
+ * The output directories are wiped first: turbo restores cached outputs on a
+ * hit but never deletes files a previous build or dev run left behind. The
+ * library packages are not listed here — `^build` pulls them in, so a change to
+ * `packages/*` rebuilds exactly the arms that inline it.
  */
-function planBuilds(examples, stamps) {
-  const libM = libDistMtime()
-  const todo = []
-  let adopted = false
+function buildArms(examples) {
+  const force = FORCE_REBUILD ? ['--force'] : []
+  const docsEnv = { DOCS_BASE, DOCS_ORIGIN }
+  const arms = []
   for (const example of examples) {
-    const exampleDir = path.join(EXAMPLES_SRC, example)
-    const sig = Math.max(
-      maxMtime(exampleDir, SKIP_DIRS, isNonBuildInput),
-      libM,
-      fileMtime(DEP_LOCKFILE),
-    )
-    const arms = [
-      { dir: 'dist', env: {}, label: '' },
-      ...(IFR_EMBEDS.has(example) ? [{ dir: 'dist-ifr', env: { LYNX_MT_IFR: '1' }, label: ' (IFR arm)' }] : []),
-    ]
-    for (const arm of arms) {
-      const outDir = path.join(exampleDir, arm.dir)
-      // The web arm of an example that splits code needs the docs path baked
-      // into its publicPath, so the base (and the origin the native arm bakes)
-      // are inputs the arm was built from. They go in the stamp, NOT in the
-      // key: with a per-base key, root → subpath → root leaves both keys
-      // holding the same `sig` (a rebuild never changes it — `dist` is not a
-      // build input), so the third run skips and publishes the subpath build.
-      const env = { ...arm.env, LYNX_WEB_ASSET_PREFIX: webAssetPrefixFor(example) }
-      // Native arms get the absolute equivalent, so a docs-hosted bundle's lazy
-      // chunks resolve. Absent an origin (local run without LYNX_DEV_HOST) the
-      // arm keeps the default `/`; the build loop warns if it ends up with lazy
-      // chunks that cannot be fetched.
-      if (DOCS_ORIGIN)
-        env.LYNX_ASSET_PREFIX = nativeAssetPrefixFor(example)
-      const key = `${example}/${arm.dir}`
-      let reason = null
-      if (FORCE_REBUILD) {
-        reason = 'forced'
-      }
-      else if (!fs.existsSync(outDir)) {
-        reason = 'not built yet'
-      }
-      else if (findDevFormEvidence(outDir).length > 0) {
-        reason = 'dev-form output'
-      }
-      else if (missingWebPrefix(outDir, env.LYNX_WEB_ASSET_PREFIX).length > 0) {
-        reason = 'web publicPath not baked for docs'
-      }
-      else if (stamps[key]?.distMtime !== undefined && stamps[key].distMtime !== maxMtime(outDir)) {
-        // Something else wrote the arm after our last build (a manual
-        // `rsbuild build`, usually). Its bundles may still be valid for the
-        // example, but the next check cannot tell — rebuild rather than publish
-        // an artefact this script did not produce.
-        reason = 'dist changed outside the docs build'
-      }
-      else if (stamps[key]?.sig !== sig || stamps[key]?.base !== DOCS_BASE || stamps[key]?.origin !== DOCS_ORIGIN) {
-        reason = stamps[key]?.sig === sig ? 'docs base or origin changed' : 'build inputs changed'
-      }
-      if (reason) {
-        todo.push({ example, dir: arm.dir, env, label: arm.label, reason, key, sig })
-      }
-      else if (stamps[key] && stamps[key].distMtime === undefined) {
-        // Stamp written before distMtime existed: adopt the arm as-is instead of
-        // rebuilding every example on the first run after the upgrade.
-        stamps[key].distMtime = maxMtime(outDir)
-        adopted = true
-      }
-    }
+    arms.push({ example, dir: 'dist' })
+    if (IFR_EMBEDS.has(example))
+      arms.push({ example, dir: 'dist-ifr' })
   }
-  return { todo, adopted }
+
+  for (const { example, dir } of arms)
+    fs.rmSync(path.join(EXAMPLES_SRC, example, dir), { recursive: true, force: true })
+
+  console.info('Building shipped arms (turbo)...')
+  runTurbo(['run', 'build', '--filter=./examples/*', ...force], docsEnv)
+
+  if (IFR_EMBEDS.size > 0) {
+    console.info('Building MT-IFR arms (turbo)...')
+    const filters = [...IFR_EMBEDS].flatMap(example => ['--filter', `@lynx-solid/dev-${example}`])
+    runTurbo(['run', 'build:ifr', ...filters, ...force], { ...docsEnv, LYNX_MT_IFR: '1' })
+  }
+
+  return arms
+}
+
+function runTurbo(args, env) {
+  console.info(`  turbo ${args.join(' ')}`)
+  execFileSync(process.execPath, [TURBO_BIN, ...args], {
+    cwd: REPO_ROOT,
+    stdio: 'inherit',
+    env: { ...process.env, ...env },
+  })
 }
 
 // Main
@@ -632,67 +499,51 @@ const examples = fs.readdirSync(EXAMPLES_SRC, { withFileTypes: true })
   )
   .map(d => d.name)
 
-const stamps = readStamps()
-
-// Examples depend on @lynx-solid/* (workspace:*) and inline them, so the library
-// has to be rebuilt before any arm when its sources moved on.
-const libSig = libSignature()
-if (FORCE_REBUILD || stamps.lib !== libSig) {
-  console.info(FORCE_REBUILD
-    ? 'Rebuilding the library packages (--force)...'
-    : 'Library sources changed — rebuilding packages first...')
-  execSync('nub run build', { cwd: REPO_ROOT, stdio: 'inherit' })
-  stamps.lib = libSig
-  saveStamps(stamps)
-}
-
-// Plan BEFORE touching the destination: a failed build then still leaves the
+// Build before touching the destination: a failed build then still leaves the
 // previous docs/public/examples intact for dev/preview.
-const { todo: builds, adopted } = planBuilds(examples, stamps)
-if (adopted)
-  saveStamps(stamps)
+const arms = buildArms(examples)
 
-for (const { example, dir, env, label, reason, key, sig } of builds) {
-  const outDir = path.join(EXAMPLES_SRC, example, dir)
-  // Wipe the arm first. rsbuild overwrites the files it emits but never removes
-  // the ones a previous build or dev run left behind; those would be published
-  // next to the fresh bundles.
-  fs.rmSync(outDir, { recursive: true, force: true })
-  console.info(`Building example: ${example}${label} (${reason})`)
-  try {
-    execSync('nub run build', {
-      cwd: path.join(EXAMPLES_SRC, example),
-      stdio: 'inherit',
-      env: { ...process.env, ...env },
-    })
-    stamps[key] = { sig, base: DOCS_BASE, origin: DOCS_ORIGIN, distMtime: maxMtime(outDir) }
-    saveStamps(stamps)
-    if (!DOCS_ORIGIN && fs.existsSync(path.join(outDir, 'lazy-bundle'))) {
-      console.warn(
-        `  ⚠ ${example}${label} emits lazy chunks but no docs origin is set: its native bundle's`
-        + ' chunk URLs stay rooted (`/lazy-bundle/…`), which the engine cannot fetch.'
-        + ' Set DOCS_ORIGIN (or LYNX_DEV_HOST) when building for a device.',
-      )
-    }
-  }
-  catch (err) {
-    console.error(`  ⚠ Failed to build ${example}${label}:`, err.message)
-  }
+// Dev-form output means something wrote development bundles into a production
+// arm. With `pluginSolidLynx` that cannot happen (dev goes to `dist-dev/`), so
+// a hit points at a config that bypassed the plugin.
+const dirty = arms.filter(({ example, dir }) =>
+  findDevFormEvidence(path.join(EXAMPLES_SRC, example, dir)).length > 0)
+if (dirty.length > 0) {
+  console.error('\n✗ dev-form output in a production arm:')
+  for (const { example, dir } of dirty)
+    console.error(`  - ${example}: ${dir}/`)
+  console.error('pluginSolidLynx writes dev output to dist-dev/; this arm came from')
+  console.error('something else (old rspeedy dev, or a config without the plugin).')
+  process.exit(1)
 }
 
-// Dev-form output this late means a dev server rewrote the arm while we built
-// (or the build failed outright): refuse to publish it.
-const stillDirty = builds.filter(({ example, dir }) => {
-  const outDir = path.join(EXAMPLES_SRC, example, dir)
-  return fs.existsSync(outDir) && findDevFormEvidence(outDir).length > 0
-})
-if (stillDirty.length > 0) {
-  console.error('\n✗ dev-form dist still present after rebuilding — is an example dev server running?')
-  for (const { example, dir } of stillDirty)
-    console.error(`  - ${example}: ${dir}/`)
-  console.error('Stop it (pm2 stop dev-*), then rerun:')
-  console.error('  nub run -F @lynx-solid/website build')
+// Only code-splitting emits lazy chunks, and its web bundle bakes the docs
+// publicPath; a plain `rsbuild build` produces a rooted prefix that 404s from
+// the docs site. Check the artefact, not the build inputs.
+const badPrefix = examples
+  .map(example => ({
+    example,
+    hits: missingWebPrefix(path.join(EXAMPLES_SRC, example, 'dist'), webAssetPrefixFor(example)),
+  }))
+  .filter(({ hits }) => hits.length > 0)
+if (badPrefix.length > 0) {
+  console.error('\n✗ web bundle does not carry the docs publicPath:')
+  for (const { example, hits } of badPrefix)
+    console.error(`  - ${example}: ${hits.join(', ')}`)
+  console.error(`  expected prefix: ${webAssetPrefixFor('<example>')}`)
   process.exit(1)
+}
+
+if (!DOCS_ORIGIN) {
+  for (const example of examples) {
+    if (!fs.existsSync(path.join(EXAMPLES_SRC, example, 'dist/lazy-bundle')))
+      continue
+    console.warn(
+      `  ⚠ ${example} emits lazy chunks but no docs origin is set: its native bundle's`
+      + ' chunk URLs stay rooted (`/lazy-bundle/…`), which the engine cannot fetch.'
+      + ' Set DOCS_ORIGIN (or LYNX_DEV_HOST) when building for a device.',
+    )
+  }
 }
 
 // Clean destination
@@ -717,7 +568,7 @@ const missingIfr = [...IFR_EMBEDS].filter((example) => {
 if (missingIfr.length > 0) {
   console.error(`\n✗ no IFR arm published for: ${missingIfr.join(', ')}`)
   console.error('  docs/guide/mt-ifr.mdx embeds default to them; build with:')
-  console.error('  LYNX_MT_IFR=1 nub run -F @lynx-solid/dev-<example> build')
+  console.error('  nub run -F @lynx-solid/dev-<example> build:ifr')
   process.exit(1)
 }
 

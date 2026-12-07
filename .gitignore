@@ -12,6 +12,9 @@ dist-ifr/
 .eslintcache
 compile-lab/.build/
 
+# turborepo logs + local cache
+.turbo/
+
 
 *.tsbuildinfo
 

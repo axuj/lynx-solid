@@ -41,9 +41,8 @@ export function step(title) {
 
 const PACKAGES = ['runtime', 'compiler', 'plugin']
 // `dist` is the build's own output; `node_modules` and `.rslib` are not inputs
-// either. `tsc -b` also rewrites `*.tsbuildinfo` on every run, so leaving those
-// in the signature would make it change every time and nothing would ever be
-// reused.
+// either. An older build may still have left `*.tsbuildinfo` behind, so ignore
+// those too — their mtime would otherwise change on every run.
 const BUILD_OUTPUTS = new Set(['node_modules', 'dist', '.rslib', '.rstack', '.cache'])
 const isBuildArtifact = name => name.endsWith('.tsbuildinfo')
 

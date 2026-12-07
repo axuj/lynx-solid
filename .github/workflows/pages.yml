@@ -33,6 +33,18 @@ jobs:
 
       - run: nub install --frozen-lockfile
 
+      # Turborepo's local cache. Bundles are content-addressed inside it, so
+      # restoring a recent cache is safe even when the key does not match: a
+      # docs-only or single-example change reuses the other arms instead of
+      # rebuilding all 30.
+      - uses: actions/cache@v4
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ hashFiles('nub.lock', 'turbo.json', 'packages/*/package.json', 'examples/*/package.json', 'website/package.json') }}-${{ github.sha }}
+          restore-keys: |
+            turbo-${{ runner.os }}-${{ hashFiles('nub.lock', 'turbo.json', 'packages/*/package.json', 'examples/*/package.json', 'website/package.json') }}-
+            turbo-${{ runner.os }}-
+
       # Project Pages serves the site from /<repo>/, so rspress has to root every
       # asset and link there. Derived from the repository instead of hardcoded,
       # so renaming the repo does not silently break the deployed site.
@@ -47,7 +59,7 @@ jobs:
 
       # `build` runs prepare-examples first: the docs embed the examples' real
       # bundles, so a stale or missing dist/ would ship broken previews.
-      - run: nub run -F @lynx-solid/website build
+      - run: nub run -F @lynx-solid/website build:site
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

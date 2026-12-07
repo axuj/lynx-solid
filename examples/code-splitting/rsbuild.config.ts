@@ -10,14 +10,28 @@ const root = path.dirname(fileURLToPath(import.meta.url))
 // A production bundle is served from wherever it is hosted, so lazy chunk
 // URLs must point back at that host. Dev gets this from the plugin's derived
 // assetPrefix; a static `dist/` deployment needs it explicit.
-const assetPrefix = process.env.LYNX_ASSET_PREFIX
-
+//
 // The docs site serves an example's `dist/` under `<base>examples/<name>/dist/`.
 // The web preview resolves lazy chunks against the bundle's publicPath, so the
 // web arm needs that path baked in. The native arm cannot share it: the engine
 // does not resolve a rooted path such as `/examples/…`, so it keeps the
-// absolute dev-server URL (or its own `LYNX_ASSET_PREFIX`).
-const webAssetPrefix = process.env.LYNX_WEB_ASSET_PREFIX
+// absolute origin (or its own `LYNX_ASSET_PREFIX`).
+//
+// `DOCS_BASE` / `DOCS_ORIGIN` are machine constants that
+// `website/scripts/prepare-examples.mjs` passes to turbo (local `/`, CI
+// `/<repo>/`). Deriving the prefix here instead of injecting one per example
+// lets turbo build every example in a single invocation; the two variables are
+// declared for this package only in turbo.json, so they stay out of other
+// packages' cache keys.
+const docsBase = process.env.DOCS_BASE
+const docsOrigin = process.env.DOCS_ORIGIN
+const docsDistPath = docsBase === undefined
+  ? undefined
+  : `${docsBase.replace(/\/+$/, '')}/examples/code-splitting/dist/`
+
+const assetPrefix = process.env.LYNX_ASSET_PREFIX
+  ?? (docsOrigin && docsDistPath ? `${docsOrigin.replace(/\/+$/, '')}${docsDistPath}` : undefined)
+const webAssetPrefix = process.env.LYNX_WEB_ASSET_PREFIX ?? docsDistPath
 
 export default defineConfig({
   environments: {

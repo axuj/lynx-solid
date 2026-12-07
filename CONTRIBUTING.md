@@ -20,15 +20,16 @@ fails with `exports`/subpath errors), delete `node_modules` and run
 ## Verification
 
 ```bash
-nub run lint              # eslint (antfu flat config)
-nub run lint:fix          # autofix + --cache
-nub run typecheck         # tsc -b across all project references
+nub run lint              # eslint (antfu flat config), cached by the turbo root task
+nub run lint:fix          # autofix + --cache (runs eslint directly, not cached)
+nub run typecheck         # turbo: packages/* typecheck, then tsc -p tests
 nub run test              # Node protocol tests (tests/protocol)
 nub run verify:unit       # behavior + compiler + control-flow port tests
-nub run verify:integration  # MT template injection build (runs `nub run build` first)
-nub run build             # library build: tsc -b + compiler/plugin via rslib
+nub run verify:integration  # MT template injection build (turbo build packages/* first)
+nub run build             # turbo: library build (runtime/compiler/plugin)
+nub run build:examples    # turbo: every example (builds packages/* first)
 nub run lab:dev           # compiler playground (:5173)
-nub run lab:typecheck     # playground typecheck (its tsconfig is outside the root refs)
+nub run lab:typecheck     # playground typecheck (standalone tsconfig, outside the workspace graph)
 nub run bench:react-lynx  # ReactLynx comparison benchmark
 ```
 
@@ -38,19 +39,37 @@ You rarely need to run all of them. Scope the checks to what you touched:
   `eslint <package-dir>`. Widen to downstream packages only when you changed a
   package others depend on (such as `runtime`).
 - `examples/<demo>` → that example's `typecheck`. Only run `build` (and
-  `prepare-examples` + `website build`) when you changed `rsbuild.config.ts` or
-  need a fresh `dist/`.
+  `prepare-examples` + `website build:site`) when you changed `rsbuild.config.ts`
+  or need a fresh `dist/`.
 - `apps/<name>` → `nub run verify:<name>` at the root, which builds the app
   against a packed copy of `packages/*` and drives it on its host (an Electron
   window, or a phone for Sparkling). These are outside the workspace and install
   published versions, so they are the only place a release is exercised end to end.
-- `website/docs` → `nub run -F @lynx-solid/website build` to check MDX compiles.
+- `website/docs` → `nub run -F @lynx-solid/website build:site` to check MDX
+  compiles.
 
-`prepare-examples` owns `examples/*/dist/` and `dist-ifr/`. It records the build
-inputs of every arm it produces, so a rebuild run only remakes the arms whose
-example sources, or the library packages they inline, actually changed — there
-is nothing to delete by hand. Use `--force` when you want a guaranteed-fresh
-package (`node website/scripts/prepare-examples.mjs --force`).
+Builds are scheduled by turborepo (`turbo.json`): unchanged tasks are restored
+from the local cache, which is shared by every git worktree on the machine.
+Any environment variable that changes a build's output must be listed in that
+task's `env`; turbo's strict mode filters undeclared variables out of the task
+process, so they would be dropped silently.
+`nub run lint` is a turbo root task (`//#lint:eslint`), so it is cached by
+content too; the inner `eslint --cache --cache-strategy=content` only speeds up
+cache misses (7s vs 27s). Its `inputs` exclude markdown, images and CI files, so
+a docs-only change still hits the cache; any `.ts` change misses. The content
+strategy matters: with the default mtime+size check, a file whose content changed
+but whose timestamp did not would be skipped while turbo has already missed.
+
+The build configs are plain `tsc -p` programs, not `composite` projects, so no
+`*.tsbuildinfo` is written — tsc's own up-to-date check (which only compares
+mtimes and happily skips after `dist/` was deleted) is out of the picture, and
+turbo is the only incremental layer.
+
+`prepare-examples` owns `examples/*/dist/` and `dist-ifr/`. It wipes the output
+directories, then asks turbo to build the shipped arms and the MT-IFR arms, and
+finally packages and validates the results (dev-form output, docs publicPath,
+missing IFR arm). Use `--force` to bypass the cache
+(`node website/scripts/prepare-examples.mjs --force`).
 
 Two rules that will otherwise cost you time:
 

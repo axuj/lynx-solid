@@ -114,7 +114,7 @@ This repo uses `nub` as its package manager (see the `packageManager` field in
 nub install
 
 nub run lint           # eslint
-nub run typecheck      # tsc -b across project references
+nub run typecheck      # turbo: packages/* typecheck + tests
 nub run test           # Node protocol tests
 nub run verify:unit    # behavior + compiler + control-flow port tests
 nub run verify:integration  # MT template injection build (runs `nub run build` first)

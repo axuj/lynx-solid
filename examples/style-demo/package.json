@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "rsbuild dev",
     "build": "rsbuild build",
+    "build:ifr": "node ../../scripts/build-ifr.mjs",
     "typecheck": "tsc --noEmit -p ./tsconfig.json"
   },
   "dependencies": {

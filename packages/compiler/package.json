@@ -37,9 +37,9 @@
     "node": ">=22.14.0"
   },
   "scripts": {
-    "build": "tsc -b tsconfig.build.json && rslib build",
+    "build": "tsc -p tsconfig.build.json && rslib build && rslib build -c rslib.fork-plugin.config.ts",
     "build:fork-plugin": "rslib build -c rslib.fork-plugin.config.ts",
-    "typecheck": "tsc -b && tsc -b babel-plugin-jsx-lynx"
+    "typecheck": "tsc -p tsconfig.json && tsc -p babel-plugin-jsx-lynx"
   },
   "publishConfig": {
     "access": "public"
